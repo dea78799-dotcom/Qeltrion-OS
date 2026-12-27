@@ -1,43 +1,49 @@
 # Qeltrion OS — Roadmap
 
-This roadmap describes gates, not promised release dates. A phase is complete only when its acceptance criteria have evidence in the repository.
+This roadmap describes evidence gates, not promised release dates. A phase is complete only when its acceptance criteria have evidence in the repository.
 
 ## Phase 0 — Project foundation
-**Status:** Documentation drafted; awaiting maintainer review.
+**Status:** Drafted; maintainer review remains open.
 
 - [x] Create the public repository.
 - [x] Define the initial vision and scope.
 - [x] Record the proposed architecture.
-- [x] Establish the security and contribution principles.
-- [x] Research and select the Debian base for the first prototype.
+- [x] Establish security and contribution principles.
+- [x] Select Debian 13 Trixie for the first amd64 prototype.
 - [ ] Review and approve the foundation documents.
 
-**Exit criteria:** Scope, project status, architecture constraints, and first prototype target are documented and reviewed.
-
 ## Phase 1 — Reproducible Linux image prototype
-**Status:** In progress — base and initial build configuration selected; image not yet built or boot-tested.
+**Status:** First minimal image built and booted in QEMU; automation and reproducibility work remain.
 
-- [x] Compare Debian Stable and Testing using current upstream documentation.
-- [x] Select Debian 13 Trixie Stable for the first amd64 prototype; see [ADR 0001](decisions/0001-debian-base.md).
-- [x] Add an initial `live-build` configuration and build guide under `build/live/`.
+- [x] Compare Debian Stable and Testing.
+- [x] Select Debian 13 Trixie Stable; see [ADR 0001](decisions/0001-debian-base.md).
+- [x] Add initial live-build configuration and build guide.
 - [x] Check shell syntax and configuration argument forwarding.
-- [ ] Execute `lb config` with the actual Trixie `live-build` package.
-- [ ] Build a minimal Live image.
-- [ ] Run it in QEMU on x86_64.
-- [ ] Record the build environment, package versions, and exact commands.
+- [x] Execute lb config with the Trixie live-build package.
+- [x] Build a minimal Live image.
+- [x] Boot it in QEMU on x86_64 to a usable Live-user text console.
+- [x] Record build environment, package versions, commands, image size, and SHA-256.
 - [ ] Add automated image and boot smoke checks.
-- [ ] Publish a checksum and component inventory for test artifacts.
+- [ ] Establish a repeatable package inventory and build provenance record.
 
-**Exit criteria:** Another developer can follow the instructions to produce and boot a functionally equivalent test image. No custom security tool collection is required yet.
+**Evidence:** [First Live Image Validation](BUILD-VALIDATION.md).
 
-## Phase 2 — Qeltrion system identity and baseline
+**Exit criteria:** Another developer can reproduce and boot a functionally equivalent test image, with automated checks and inspectable build inputs.
 
-- Add project branding and an identifiable release name.
-- Introduce a small, reviewable Qeltrion configuration package.
-- Document user, privilege, update, firewall, and privacy defaults.
-- Test upgrades and recovery from configuration errors.
+## Phase 2 — Qeltrion identity and security baseline
+**Status:** Baseline design drafted; implementation has not started.
 
-**Exit criteria:** Qeltrion-specific changes are isolated, documented, and tested without breaking the upstream package-management model.
+- [ ] Define project identity and release naming without impersonating Debian.
+- [ ] Implement a small, reviewable Qeltrion configuration layer.
+- [ ] Capture package, service, account, and APT-source inventories.
+- [ ] Verify package signature checks and official repository configuration.
+- [ ] Document and test privilege, firewall, update, and privacy defaults.
+- [ ] Add automated checks for security-relevant defaults.
+- [ ] Rebuild and repeat the QEMU boot test after each image-affecting change.
+
+**Design:** [Qeltrion Security Baseline v0.1](SECURITY-BASELINE.md).
+
+**Exit criteria:** Qeltrion-specific changes are isolated, documented, and tested without breaking Debian package management. No security-hardening claim is made without test evidence.
 
 ## Phase 3 — Curated defensive environment
 
@@ -46,7 +52,7 @@ This roadmap describes gates, not promised release dates. A phase is complete on
 - Verify sources, licenses, maintenance status, dependencies, and documentation.
 - Test installation, removal, and updates.
 
-**Exit criteria:** Each included tool has a documented purpose, provenance, license, maintenance status, and safe-use guidance.
+**Exit criteria:** Every included tool has a documented purpose, provenance, license, maintenance status, and safe-use guidance.
 
 ## Phase 4 — Reliability and security review
 
@@ -54,7 +60,7 @@ This roadmap describes gates, not promised release dates. A phase is complete on
 - Check package integrity and repository configuration.
 - Review permissions and default services.
 - Scan dependencies and triage findings.
-- Test on a documented set of virtual hardware profiles.
+- Test documented virtual hardware profiles.
 - Fix release-blocking defects and publish known limitations.
 
 **Exit criteria:** The release checklist is complete and test evidence is published.
@@ -74,4 +80,4 @@ A stable release is considered only after repeated successful releases, sustaine
 
 ## Priority rule
 
-Reliability and maintainability take priority over adding more tools or visual features. Dates and version numbers will be assigned only after the build pipeline and release criteria are understood.
+Reliability, security evidence, and maintainability take priority over adding more tools or visual features. Version numbers and release dates will be assigned only after the build pipeline and release criteria are understood.
