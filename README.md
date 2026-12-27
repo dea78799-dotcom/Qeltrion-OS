@@ -19,6 +19,8 @@ Qeltrion does not currently claim to be equivalent or superior to Kali Linux. Th
 
 The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)**. Its minimal ISO-hybrid image was built successfully and smoke-tested in QEMU, reaching a live-user text console. It currently has no desktop environment, installer, Qeltrion-specific hardening profile, or curated defensive tool collection.
 
+The read-only system audit utility and fixture tests are now implemented in the development branch. Validation against the actual QEMU image is still pending.
+
 The base selection is documented in [ADR 0001](docs/decisions/0001-debian-base.md). The observed build and boot evidence is recorded in [First Live Image Validation](docs/BUILD-VALIDATION.md).
 
 ## Documentation
@@ -29,6 +31,8 @@ The base selection is documented in [ADR 0001](docs/decisions/0001-debian-base.m
 - [Debian base decision](docs/decisions/0001-debian-base.md)
 - [First Live image build guide](build/live/README.md)
 - [Build and boot validation evidence](docs/BUILD-VALIDATION.md)
+- [Security baseline design](docs/SECURITY-BASELINE.md)
+- [Read-only system audit](scripts/README.md)
 - [Security policy](SECURITY.md)
 
 ## Responsible use
