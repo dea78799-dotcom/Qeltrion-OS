@@ -4,7 +4,7 @@
 
 Qeltrion OS is an experimental Debian-based Linux distribution focused on defensive cybersecurity, privacy-conscious computing, security education, and developer workflows.
 
-> **Project status: Experimental prototype.** The first minimal Debian Live ISO has been built and booted to a usable text console in QEMU. This is a validated base image, not yet a complete or supported Qeltrion release.
+> **Project status: Experimental prototype.** The minimal Debian Live ISO has been built and booted in QEMU. The read-only Qeltrion audit utility has also been integrated into a rebuilt image and executed successfully as root. This is not yet a complete or supported Qeltrion release.
 
 ## Project goals
 
@@ -17,11 +17,13 @@ Qeltrion does not currently claim to be equivalent or superior to Kali Linux. Th
 
 ## First prototype
 
-The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)**. Its minimal ISO-hybrid image was built successfully and smoke-tested in QEMU, reaching a live-user text console. It currently has no desktop environment, installer, Qeltrion-specific hardening profile, or curated defensive tool collection.
+The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)**. Its minimal ISO-hybrid image boots to a live-user text console. The read-only audit utility is staged into the Live filesystem and was run inside a rebuilt QEMU image; its root execution completed with `SUMMARY: PASS`.
 
-The read-only system audit utility and fixture tests are implemented in the development branch. The Live build configuration now stages that utility into the next image; an actual QEMU test of the rebuilt image is still pending.
+GitHub Actions runs the fixture-based Python test suite on Python 3.11, 3.12, and 3.13, and checks both POSIX shell scripts. This CI validates source code and tests; it does not currently build the full ISO or replace the recorded QEMU image test.
 
-The base selection is documented in [ADR 0001](docs/decisions/0001-debian-base.md). The observed build and boot evidence is recorded in [First Live Image Validation](docs/BUILD-VALIDATION.md).
+The image currently has no desktop environment, installer, Qeltrion-specific hardening profile, or curated defensive tool collection. The audit report is an inventory, not a security assessment.
+
+The base selection is documented in [ADR 0001](docs/decisions/0001-debian-base.md). Build and runtime evidence is recorded in [First Live Image Validation](docs/BUILD-VALIDATION.md).
 
 ## Documentation
 
