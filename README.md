@@ -4,7 +4,7 @@
 
 Qeltrion OS is a planned Debian-based Linux distribution focused on defensive cybersecurity, privacy-conscious computing, security education, and developer workflows.
 
-> **Project status: Planning / pre-alpha.** This repository currently contains project documentation only. There is no bootable Qeltrion image or supported release yet.
+> **Project status: Planning / pre-alpha.** This repository currently contains project documentation and an initial Live image build configuration. There is no bootable Qeltrion image or supported release yet.
 
 ## Project goals
 
@@ -27,6 +27,7 @@ The desktop environment, installer scope, and initial software collection remain
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Debian base decision](docs/decisions/0001-debian-base.md)
+- [First Live image build guide](build/live/README.md)
 - [Security policy](SECURITY.md)
 
 ## Responsible use

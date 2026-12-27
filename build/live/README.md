@@ -34,6 +34,8 @@ sh ./auto/config
 sudo lb build
 ```
 
+The configuration uses the Trixie-specific `lb_config(1)` option names: `--architecture`, `--binary-image`, and `--debian-installer none`. See the [Debian Trixie live-build manual page](https://manpages.debian.org/trixie/live-build/lb_config.1.en.html).
+
 The expected output from an amd64 ISO-hybrid build is:
 
 ```text
@@ -67,9 +69,10 @@ The first smoke test passes only when the image boots to a usable console or a d
 ## Current validation status
 
 - [x] Build configuration shell syntax checked with `sh -n`.
-- [ ] `live-build` configuration generation run on Debian 13.
+- [x] Configuration argument forwarding tested with a stub `lb` command.
+- [ ] `lb config` executed with the actual Debian 13 `live-build` package.
 - [ ] ISO build completed.
 - [ ] ISO booted in QEMU.
 - [ ] Boot and checksum evidence recorded.
 
-The configuration has not yet been executed with `live-build`. No bootable image has been produced or validated.
+The configuration has not yet been executed with the real `live-build` tool. No bootable image has been produced or validated.

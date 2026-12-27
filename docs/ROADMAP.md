@@ -15,11 +15,14 @@ This roadmap describes gates, not promised release dates. A phase is complete on
 **Exit criteria:** Scope, project status, architecture constraints, and first prototype target are documented and reviewed.
 
 ## Phase 1 — Reproducible Linux image prototype
-**Status:** In progress — base selected; no image has been built or boot-tested yet.
+**Status:** In progress — base and initial build configuration selected; image not yet built or boot-tested.
 
 - [x] Compare Debian Stable and Testing using current upstream documentation.
 - [x] Select Debian 13 Trixie Stable for the first amd64 prototype; see [ADR 0001](decisions/0001-debian-base.md).
-- [ ] Build a minimal Live image using the Trixie `live-build` package.
+- [x] Add an initial `live-build` configuration and build guide under `build/live/`.
+- [x] Check shell syntax and configuration argument forwarding.
+- [ ] Execute `lb config` with the actual Trixie `live-build` package.
+- [ ] Build a minimal Live image.
 - [ ] Run it in QEMU on x86_64.
 - [ ] Record the build environment, package versions, and exact commands.
 - [ ] Add automated image and boot smoke checks.
