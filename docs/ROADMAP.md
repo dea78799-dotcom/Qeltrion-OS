@@ -31,17 +31,20 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 **Exit criteria:** Another developer can reproduce and boot a functionally equivalent test image, with automated checks and inspectable build inputs.
 
 ## Phase 2 — Qeltrion identity and security baseline
-**Status:** Baseline design drafted; implementation has not started.
+**Status:** Security baseline design drafted; read-only inventory tool and fixture tests implemented; actual-image validation pending.
 
 - [ ] Define project identity and release naming without impersonating Debian.
 - [ ] Implement a small, reviewable Qeltrion configuration layer.
-- [ ] Capture package, service, account, and APT-source inventories.
+- [x] Add a read-only system inventory tool with fixture-based tests.
+- [ ] Run the audit against the actual QEMU Live image and review its report.
+- [ ] Capture and assess real package, service, account, and APT-source inventories.
 - [ ] Verify package signature checks and official repository configuration.
 - [ ] Document and test privilege, firewall, update, and privacy defaults.
-- [ ] Add automated checks for security-relevant defaults.
+- [ ] Add automated checks for verified security-relevant defaults.
 - [ ] Rebuild and repeat the QEMU boot test after each image-affecting change.
 
 **Design:** [Qeltrion Security Baseline v0.1](SECURITY-BASELINE.md).
+**Tool:** [Read-only system audit](../scripts/README.md).
 
 **Exit criteria:** Qeltrion-specific changes are isolated, documented, and tested without breaking Debian package management. No security-hardening claim is made without test evidence.
 
