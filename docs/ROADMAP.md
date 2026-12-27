@@ -3,24 +3,27 @@
 This roadmap describes gates, not promised release dates. A phase is complete only when its acceptance criteria have evidence in the repository.
 
 ## Phase 0 — Project foundation
-**Status:** In progress
+**Status:** Documentation drafted; awaiting maintainer review.
 
 - [x] Create the public repository.
 - [x] Define the initial vision and scope.
 - [x] Record the proposed architecture.
 - [x] Establish the security and contribution principles.
-- [ ] Review the foundation documents and approve open decisions.
+- [x] Research and select the Debian base for the first prototype.
+- [ ] Review and approve the foundation documents.
 
-**Exit criteria:** Scope, project status, architecture constraints, and first prototype target are documented.
+**Exit criteria:** Scope, project status, architecture constraints, and first prototype target are documented and reviewed.
 
 ## Phase 1 — Reproducible Linux image prototype
+**Status:** In progress — base selected; no image has been built or boot-tested yet.
 
-- Select and document the Debian base.
-- Build a minimal live image using upstream tooling.
-- Run it in QEMU on x86_64.
-- Record build inputs and exact commands.
-- Add automated image and boot smoke checks.
-- Publish a checksum and component inventory for test artifacts.
+- [x] Compare Debian Stable and Testing using current upstream documentation.
+- [x] Select Debian 13 Trixie Stable for the first amd64 prototype; see [ADR 0001](decisions/0001-debian-base.md).
+- [ ] Build a minimal Live image using the Trixie `live-build` package.
+- [ ] Run it in QEMU on x86_64.
+- [ ] Record the build environment, package versions, and exact commands.
+- [ ] Add automated image and boot smoke checks.
+- [ ] Publish a checksum and component inventory for test artifacts.
 
 **Exit criteria:** Another developer can follow the instructions to produce and boot a functionally equivalent test image. No custom security tool collection is required yet.
 
