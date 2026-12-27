@@ -9,8 +9,8 @@ This directory contains the experimental Debian Live build configuration.
 - ISO-hybrid Live image
 - Debian archive area: `main`
 - Minimal text-console system; no desktop environment, installer, or security-tool collection
-- Boot smoke-tested in QEMU
-- Read-only Qeltrion audit utility staged into the Live filesystem by `auto/config`
+- Booted to a live-user console in QEMU
+- Read-only Qeltrion audit utility included in the rebuilt Live filesystem and executed successfully as root in QEMU
 
 This is a build prototype, not a supported Qeltrion release.
 
@@ -50,7 +50,7 @@ test -s live-image-amd64.hybrid.iso
 sha256sum live-image-amd64.hybrid.iso
 ~~~
 
-Record the build environment, package versions, command output, image size, and SHA-256 value in the issue or release evidence. See [the first build and boot validation record](../../docs/BUILD-VALIDATION.md) for the original prototype result.
+Record the build environment, package versions, command output, image size, and SHA-256 value in the issue or release evidence. See [the build and boot validation record](../../docs/BUILD-VALIDATION.md).
 
 ## Boot in QEMU
 
@@ -67,22 +67,32 @@ qemu-system-x86_64 \
 
 The smoke test passes when the image boots to a usable console or a documented login prompt. Record the observed result; do not assume a login name or password.
 
-After booting an ISO rebuilt from this branch, run the included audit:
+Run the included audit from the Live session with administrative privileges so it can collect the full intended inventory:
 
 ~~~sh
-/usr/local/bin/qeltrion-audit
+sudo /usr/local/bin/qeltrion-audit
 ~~~
+
+A successful `SUMMARY: PASS` means the available collectors completed without warnings. It is not a security score, penetration test, or certification.
+
+## Automated checks
+
+The workflow at `.github/workflows/ci.yml` runs automatically for pull requests and pushes to the main and development branch patterns. It runs the unit tests on Python 3.11, 3.12, and 3.13, and validates shell syntax with `dash -n`.
+
+The current CI workflow does not build the ISO. This keeps ordinary code changes fast and avoids spending runner minutes on a full Debian Live image build. The ISO build and QEMU integration result below are separate acceptance evidence.
 
 ## Current validation status
 
-- [x] Build configuration shell syntax checked with `sh -n`.
+- [x] Build configuration shell syntax checked with `dash -n`.
 - [x] Configuration argument forwarding tested with a stub `lb` command.
 - [x] `lb config` executed with the actual Debian 13 `live-build` package.
 - [x] Original minimal ISO build completed successfully.
 - [x] Original ISO booted in QEMU to a usable live-user text console.
-- [x] Build and boot evidence recorded in [BUILD-VALIDATION.md](../../docs/BUILD-VALIDATION.md).
 - [x] Read-only audit utility and fixture tests added.
-- [x] `auto/config` stages the audit into the next Live image; this behavior has fixture tests.
-- [ ] Rebuild the ISO from this branch and run the audit inside the resulting QEMU Live session.
+- [x] `auto/config` stages the audit into the Live filesystem.
+- [x] All 8 unit tests passed locally on Python 3.13.5.
+- [x] GitHub Actions matrix passed on Python 3.11, 3.12, and 3.13; both shell syntax checks passed.
+- [x] Rebuilt ISO containing the audit utility booted in QEMU.
+- [x] Audit utility executed inside the rebuilt Live image as root and reported `SUMMARY: PASS`.
 
-The original prototype passed its first build and boot smoke test. The new audit utility has not yet been run inside a rebuilt QEMU image. No security audit has been completed and this is not a supported production release.
+The prototype is still experimental. No complete security assessment has been performed, and this is not a supported production release.
