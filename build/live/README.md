@@ -77,7 +77,7 @@ A successful `SUMMARY: PASS` means the available collectors completed without wa
 
 ## Automated checks
 
-The workflow at `.github/workflows/ci.yml` runs automatically for pull requests and pushes to the main and development branch patterns. It runs the unit tests on Python 3.11, 3.12, and 3.13, and validates shell syntax with `dash -n`.
+The workflow at `.github/workflows/ci.yml` runs automatically for pull requests and pushes to the main branch; it can also be started manually with `workflow_dispatch`. It runs the unit tests on Python 3.11, 3.12, and 3.13, and validates shell syntax with `dash -n`.
 
 The current CI workflow does not build the ISO. This keeps ordinary code changes fast and avoids spending runner minutes on a full Debian Live image build. The ISO build and QEMU integration result below are separate acceptance evidence.
 
