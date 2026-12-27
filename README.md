@@ -17,13 +17,16 @@ Qeltrion does not currently claim to be equivalent or superior to Kali Linux. Th
 
 ## First prototype target
 
-The initial target is a minimal x86_64 Linux image that can be built reproducibly and booted in QEMU. The Debian release, desktop environment, installer scope, and initial software collection remain subject to review.
+The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)** and a minimal Live image tested in QEMU. The base selection is documented in [ADR 0001](docs/decisions/0001-debian-base.md). The image has not yet been built or boot-tested.
+
+The desktop environment, installer scope, and initial software collection remain subject to review.
 
 ## Documentation
 
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Debian base decision](docs/decisions/0001-debian-base.md)
 - [Security policy](SECURITY.md)
 
 ## Responsible use
