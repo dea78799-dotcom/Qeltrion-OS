@@ -1,0 +1,75 @@
+# First Qeltrion Live Image
+
+This directory contains the initial, experimental Debian Live build configuration.
+
+## Prototype scope
+
+- Debian 13 Trixie Stable
+- amd64 (x86_64)
+- ISO-hybrid Live image
+- Debian archive area: `main`
+- No desktop environment, installer, or security-tool collection
+- Intended for first boot validation in QEMU
+
+This is a build prototype, not a supported Qeltrion release.
+
+## Build environment
+
+Use a Debian 13 Trixie amd64 Linux environment with working root privileges, network access, and enough free disk space for package downloads and the build tree. A dedicated VM is preferable for the first attempt. On WSL2, use the Linux filesystem (for example, under `~/`, not `/mnt/c`) and verify that the required mount and chroot operations are supported.
+
+Install the build and test tools:
+
+```sh
+sudo apt update
+sudo apt install live-build debootstrap qemu-system-x86
+```
+
+## Configure and build
+
+From the repository root:
+
+```sh
+cd build/live
+sh ./auto/config
+sudo lb build
+```
+
+The expected output from an amd64 ISO-hybrid build is:
+
+```text
+live-image-amd64.hybrid.iso
+```
+
+Do not call this build successful until the file exists and is non-empty:
+
+```sh
+test -s live-image-amd64.hybrid.iso
+sha256sum live-image-amd64.hybrid.iso
+```
+
+Record the build environment, package versions, command output, image size, and SHA-256 value in the issue or release evidence.
+
+## Boot in QEMU
+
+From `build/live`:
+
+```sh
+qemu-system-x86_64 \
+  -m 2048 \
+  -smp 2 \
+  -accel tcg \
+  -cdrom live-image-amd64.hybrid.iso \
+  -boot order=d
+```
+
+The first smoke test passes only when the image boots to a usable console or a documented login prompt. Record the observed result; do not assume a login name or password.
+
+## Current validation status
+
+- [x] Build configuration shell syntax checked with `sh -n`.
+- [ ] `live-build` configuration generation run on Debian 13.
+- [ ] ISO build completed.
+- [ ] ISO booted in QEMU.
+- [ ] Boot and checksum evidence recorded.
+
+The configuration has not yet been executed with `live-build`. No bootable image has been produced or validated.
