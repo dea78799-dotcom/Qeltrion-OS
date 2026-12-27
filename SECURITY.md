@@ -2,7 +2,9 @@
 
 ## Project status
 
-Qeltrion OS is currently in planning / pre-alpha. There is no supported production release. Do not rely on it to protect sensitive data or use it as the sole security boundary for important systems.
+Qeltrion OS is an experimental Debian-based prototype. Its first minimal Debian Live image has booted to a text console in QEMU. It is not a supported production release and has not undergone a security audit. Do not rely on it to protect sensitive data or use it as the sole security boundary for important systems.
+
+The proposed security requirements are tracked in [Qeltrion Security Baseline v0.1](docs/SECURITY-BASELINE.md). They are design requirements, not implemented guarantees.
 
 ## Scope
 
@@ -14,10 +16,11 @@ Use Qeltrion and any included tools only on devices, accounts, networks, and env
 
 - Prefer supported upstream packages and timely security updates.
 - Use least privilege and avoid unnecessary services.
-- Verify package signatures and release checksums.
+- Preserve package signature verification and verify release checksums.
 - Review tool provenance, licenses, and maintenance status.
 - Publish known limitations and release test evidence.
 - Never commit passwords, tokens, private keys, recovery codes, or personal data.
+- Do not claim a security feature is present until it is implemented and verified.
 
 ## Reporting a vulnerability
 
