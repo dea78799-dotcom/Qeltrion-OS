@@ -56,4 +56,4 @@ A Live image commonly uses a read-only compressed filesystem with a writable ove
 
 ## 7. Current status
 
-The read-only inventory script and six fixture-based tests have been added to the development branch. The script has not yet been run against the actual QEMU Live image. Other requirements in this document remain design requirements and have not been implemented or fully verified. See [first image validation](BUILD-VALIDATION.md).
+The read-only inventory utility, eight fixture-based tests, and Live-build staging integration have been added to the development branch. The tests verify the utility and that `auto/config` copies it into the Live chroot includes. The utility has not yet been run against the actual rebuilt QEMU Live image. Other requirements in this document remain design requirements and have not been implemented or fully verified. See [first image validation](BUILD-VALIDATION.md).
