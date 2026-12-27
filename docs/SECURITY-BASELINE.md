@@ -56,4 +56,4 @@ A Live image commonly uses a read-only compressed filesystem with a writable ove
 
 ## 7. Current status
 
-The first minimal Debian Live image passed a QEMU text-console boot smoke test. The requirements in this document have not yet been implemented or fully verified. See [first image validation](BUILD-VALIDATION.md).
+The read-only inventory script and six fixture-based tests have been added to the development branch. The script has not yet been run against the actual QEMU Live image. Other requirements in this document remain design requirements and have not been implemented or fully verified. See [first image validation](BUILD-VALIDATION.md).
