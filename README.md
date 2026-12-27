@@ -2,9 +2,9 @@
 
 **A Secure Computing Platform**
 
-Qeltrion OS is a planned Debian-based Linux distribution focused on defensive cybersecurity, privacy-conscious computing, security education, and developer workflows.
+Qeltrion OS is an experimental Debian-based Linux distribution focused on defensive cybersecurity, privacy-conscious computing, security education, and developer workflows.
 
-> **Project status: Planning / pre-alpha.** This repository currently contains project documentation and an initial Live image build configuration. There is no bootable Qeltrion image or supported release yet.
+> **Project status: Experimental prototype.** The first minimal Debian Live ISO has been built and booted to a usable text console in QEMU. This is a validated base image, not yet a complete or supported Qeltrion release.
 
 ## Project goals
 
@@ -15,11 +15,11 @@ Qeltrion OS is a planned Debian-based Linux distribution focused on defensive cy
 
 Qeltrion does not currently claim to be equivalent or superior to Kali Linux. The long-term goal is to develop a useful product with a clear, measurable reason to exist.
 
-## First prototype target
+## First prototype
 
-The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)** and a minimal Live image tested in QEMU. The base selection is documented in [ADR 0001](docs/decisions/0001-debian-base.md). The image has not yet been built or boot-tested.
+The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)**. Its minimal ISO-hybrid image was built successfully and smoke-tested in QEMU, reaching a live-user text console. It currently has no desktop environment, installer, Qeltrion-specific hardening profile, or curated defensive tool collection.
 
-The desktop environment, installer scope, and initial software collection remain subject to review.
+The base selection is documented in [ADR 0001](docs/decisions/0001-debian-base.md). The observed build and boot evidence is recorded in [First Live Image Validation](docs/BUILD-VALIDATION.md).
 
 ## Documentation
 
@@ -28,6 +28,7 @@ The desktop environment, installer scope, and initial software collection remain
 - [Roadmap](docs/ROADMAP.md)
 - [Debian base decision](docs/decisions/0001-debian-base.md)
 - [First Live image build guide](build/live/README.md)
+- [Build and boot validation evidence](docs/BUILD-VALIDATION.md)
 - [Security policy](SECURITY.md)
 
 ## Responsible use
@@ -36,4 +37,4 @@ Use security tools only on systems and networks you own or are explicitly author
 
 ## Contributing
 
-Changes should be small, reviewable, documented, and tested. Do not commit credentials, private keys, or personal data. See the project documentation before proposing implementation work.
+Changes should be small, reviewable, documented, and tested. Do not commit credentials, private keys, or personal data. Generated build outputs such as ISO files, caches, and chroot trees are not source files and must not be committed. See the project documentation before proposing implementation work.

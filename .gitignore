@@ -1,0 +1,20 @@
+# live-build generated output
+build/live/.build/
+build/live/binary/
+build/live/cache/
+build/live/chroot/
+build/live/*.iso
+build/live/*.log
+build/live/*.contents
+build/live/*.files
+build/live/*.packages
+build/live/*.modified_timestamps
+build/live/chroot.files
+build/live/chroot.packages.*
+build/live/wget-log*
+
+# Generated live-build configuration; keep intentional package lists
+build/live/config/*
+!build/live/config/package-lists/
+build/live/config/package-lists/*
+!build/live/config/package-lists/*.list.chroot
