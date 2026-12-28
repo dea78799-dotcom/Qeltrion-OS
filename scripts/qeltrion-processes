@@ -20,9 +20,8 @@ fi
 
 printf '%-8s %-24s %-20s %s\n' 'PID' 'NAME' 'STATE' 'RESIDENT MEMORY'
 FOUND=0
-TMP_FILE=${TMPDIR:-/tmp}/qeltrion-processes.$$.tmp
 umask 077
-: > "$TMP_FILE" || {
+TMP_FILE=$(mktemp "${TMPDIR:-/tmp}/qeltrion-processes.XXXXXX") || {
     printf 'Cannot create temporary process inventory.\n' >&2
     exit 1
 }
