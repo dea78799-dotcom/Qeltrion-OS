@@ -178,8 +178,13 @@ jobs:
               } > /artifacts/IDENTITY-INTEGRATION.txt
 
               echo "P: Starting QEMU Live boot smoke test."
-              QELTRION_QEMU_TIMEOUT_SECONDS=120 \
-                sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
+              if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
+                QELTRION_EXPECT_LIGHTDM=1 QELTRION_QEMU_TIMEOUT_SECONDS=180 \
+                  sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
+              else
+                QELTRION_QEMU_TIMEOUT_SECONDS=120 \
+                  sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
+              fi
 
               echo "P: QEMU smoke test passed; collecting build artifacts."
               cp "$ISO" /artifacts/
