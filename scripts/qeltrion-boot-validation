@@ -45,9 +45,14 @@ mkdir -p "$EVIDENCE_DIR"
 : > "$EVIDENCE_DIR/serial.log"
 : > "$EVIDENCE_DIR/qemu-process.log"
 : > "$EVIDENCE_DIR/qemu-command.txt"
-for required in qemu-system-x86_64 grep tail sleep mktemp cp ps socat python3; do
+for required in qemu-system-x86_64 grep tail sleep mktemp cp ps; do
     command -v "$required" >/dev/null 2>&1 || fail "Required command is missing: $required"
 done
+if [ "$MODE" = desktop ]; then
+    for required in socat python3; do
+        command -v "$required" >/dev/null 2>&1 || fail "Required desktop evidence command is missing: $required"
+    done
+fi
 
 set -- qemu-system-x86_64 \
     -m 2048 \
@@ -102,7 +107,7 @@ capture_screenshot() {
         attempts=$((attempts + 1))
     done
     if [ ! -e "$MONITOR_SOCKET" ]; then
-        printf 'Screenshot not captured: QEMU monitor socket unavailable for %s.\\n' "$label" >> "$EVIDENCE_DIR/screenshot-validation.log"
+        printf 'Screenshot not captured: QEMU monitor socket unavailable for %s.\n' "$label" >> "$EVIDENCE_DIR/screenshot-validation.log"
         return 1
     fi
     attempts=0
@@ -115,7 +120,7 @@ capture_screenshot() {
         sleep 1
         attempts=$((attempts + 1))
     done
-    printf 'Screenshot not captured: %s frame was missing, malformed, or visually blank after 15 attempts.\\n' "$label" >> "$EVIDENCE_DIR/screenshot-validation.log"
+    printf 'Screenshot not captured: %s frame was missing, malformed, or visually blank after 15 attempts.\n' "$label" >> "$EVIDENCE_DIR/screenshot-validation.log"
     return 1
 }
 
@@ -171,7 +176,7 @@ REPORT
 done
 if [ "$MODE" != desktop ]; then
     if capture_screenshot firmware-timeout-screen; then
-        printf 'Firmware timeout screenshot captured for diagnosis.\\n'
+        printf 'Firmware timeout screenshot captured for diagnosis.\n'
     fi
 fi
 fail "QEMU $MODE boot did not reach the required guest readiness marker within $TIMEOUT_SECONDS second(s)."
