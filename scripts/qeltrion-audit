@@ -63,7 +63,7 @@ cleanup_apt_config() {
         APT_CONFIG_TMP=
     fi
 }
-trap 'exit 1' HUP INT TERM
+trap 'cleanup_apt_config; exit 1' HUP INT TERM
 
 warn() {
     WARNINGS=$((WARNINGS + 1))
