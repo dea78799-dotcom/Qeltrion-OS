@@ -50,6 +50,11 @@ class QeltrionControlTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("qeltrion-audit called:", result.stdout)
 
+    def test_menu_dispatches_system_information(self):
+        result = self._run("5\n0\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("qeltrion-info called: status", result.stdout)
+
     def test_invalid_choice_is_rejected_and_menu_continues(self):
         result = self._run("9\n0\n")
         self.assertEqual(result.returncode, 0, result.stderr)
