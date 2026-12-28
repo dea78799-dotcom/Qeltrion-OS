@@ -80,7 +80,7 @@ A successful `SUMMARY: PASS` means the available collectors completed without wa
 
 The workflow at `.github/workflows/ci.yml` runs automatically for pull requests and pushes to the main branch; it can also be started manually with `workflow_dispatch`. It runs the unit tests on Python 3.11, 3.12, and 3.13, and validates all project shell scripts and the Live-build configuration with `dash -n`.
 
-The source CI workflow does not build the ISO. A separate workflow, `.github/workflows/build-live-image.yml`, builds inside a Debian Trixie container, checks that `qeltrion-audit` and the Qeltrion identity are present in the generated SquashFS filesystem, boots the kernel/initramfs in headless QEMU, and uploads the ISO, checksum, package inventory, build log, boot log, and metadata. Hosted build run [52196474743](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52196474743) completed successfully and reached a serial login prompt. The direct-kernel test bypasses BIOS/UEFI and the ISO bootloader menu.
+The source CI workflow does not build the ISO. A separate workflow, `.github/workflows/build-live-image.yml`, builds inside a Debian Trixie container, checks that `qeltrion-audit` and the Qeltrion identity are present in the generated SquashFS filesystem, boots the kernel/initramfs in headless QEMU, and uploads the ISO, checksum, package inventory, build log, boot log, and metadata. The earlier hosted build [52196474743](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52196474743) reached a serial login prompt; the current identity-branch build is being validated separately. The direct-kernel test bypasses BIOS/UEFI and the ISO bootloader menu.
 
 ## Current validation status
 
@@ -90,9 +90,10 @@ The source CI workflow does not build the ISO. A separate workflow, `.github/wor
 - [x] Original minimal ISO build completed successfully.
 - [x] Original ISO booted in QEMU to a usable live-user text console.
 - [x] Read-only audit utility and fixture tests added.
+- [x] Qeltrion 0.1 identity hook and ISO metadata staging added; hosted SquashFS verification pending.
 - [x] `auto/config` stages the audit into the Live filesystem.
-- [x] All 13 unit tests passed in GitHub Actions on Python 3.11, 3.12, and 3.13 (9 audit tests, 2 Live-build configuration tests, and 2 QEMU-helper fixture tests).
-- [x] GitHub Actions run [52199070601](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52199703843) passed on Python 3.11, 3.12, and 3.13; all three shell syntax checks passed.
+- [x] All 19 unit tests passed in GitHub Actions on Python 3.11, 3.12, and 3.13; the current suite includes audit, build-config, identity, and QEMU-helper fixtures.
+- [x] GitHub Actions run [52204530599](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52204530599) passed on Python 3.11, 3.12, and 3.13; four POSIX shell syntax checks passed.
 - [x] Rebuilt ISO containing the audit utility booted in QEMU.
 - [x] Audit utility executed inside the rebuilt Live image as root and reported `SUMMARY: PASS`.
 - [x] First GitHub-hosted ISO artifact created; SHA-256 verification succeeded.
