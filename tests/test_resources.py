@@ -56,6 +56,7 @@ class QeltrionResourcesTests(unittest.TestCase):
         env = os.environ.copy()
         env["QELTRION_ROOT"] = str(self.root)
         env["RESOURCE_PROC"] = str(self.proc)
+        env["QELTRION_PROC_ROOT"] = str(self.proc)
         env["PATH"] = str(self.bin) + os.pathsep + env.get("PATH", "")
         return subprocess.run(
             ["/bin/sh", str(SCRIPT), *args],
