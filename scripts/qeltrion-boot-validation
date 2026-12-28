@@ -6,6 +6,7 @@ MODE=${1:-}
 ISO=${2:-}
 EVIDENCE_DIR=${3:-}
 TIMEOUT_SECONDS=${QELTRION_BOOT_TIMEOUT_SECONDS:-180}
+BOOT_MENU_DELAY_SECONDS=${QELTRION_BOOT_MENU_DELAY_SECONDS:-5}
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 QEMU_PID=
 MONITOR_SOCKET=
@@ -18,7 +19,7 @@ fail() {
     message=$1
     printf 'FAIL: %s\n' "$message" >&2
     printf 'status=FAIL\nreason=%s\nmode=%s\n' "$message" "$MODE" > "$EVIDENCE_DIR/result.txt"
-    for file in serial.log qemu-process.log qemu-command.txt screenshot-validation.log; do
+    for file in serial.log qemu-process.log qemu-command.txt screenshot-validation.log firmware-input.log; do
         if [ -s "$EVIDENCE_DIR/$file" ]; then
             printf '\n--- %s (last 80 lines) ---\n' "$file" >&2
             tail -n 80 "$EVIDENCE_DIR/$file" >&2 || true
@@ -40,18 +41,17 @@ case "$MODE" in bios|uefi|desktop) ;; *) usage; exit 2 ;; esac
 [ -s "$ISO" ] || { usage; exit 2; }
 case "$TIMEOUT_SECONDS" in ''|*[!0-9]*) printf 'Invalid QELTRION_BOOT_TIMEOUT_SECONDS.\n' >&2; exit 2 ;; esac
 [ "$TIMEOUT_SECONDS" -gt 0 ] || { printf 'Timeout must be greater than zero.\n' >&2; exit 2; }
+case "$BOOT_MENU_DELAY_SECONDS" in *[!0-9]*|'') printf 'Invalid QELTRION_BOOT_MENU_DELAY_SECONDS.\n' >&2; exit 2 ;; esac
 
 mkdir -p "$EVIDENCE_DIR"
 : > "$EVIDENCE_DIR/serial.log"
 : > "$EVIDENCE_DIR/qemu-process.log"
 : > "$EVIDENCE_DIR/qemu-command.txt"
-for required in qemu-system-x86_64 grep tail sleep mktemp cp ps; do
+for required in qemu-system-x86_64 grep tail sleep mktemp cp ps socat; do
     command -v "$required" >/dev/null 2>&1 || fail "Required command is missing: $required"
 done
 if [ "$MODE" = desktop ]; then
-    for required in socat python3; do
-        command -v "$required" >/dev/null 2>&1 || fail "Required desktop evidence command is missing: $required"
-    done
+    command -v python3 >/dev/null 2>&1 || fail "Required desktop screenshot validator is missing: python3"
 fi
 
 set -- qemu-system-x86_64 \
@@ -97,6 +97,21 @@ set -- "$@" -vnc 127.0.0.1:1 -monitor "unix:$MONITOR_SOCKET,server=on,wait=off"
 printf '%s\n' "$@" > "$EVIDENCE_DIR/qemu-command.txt"
 "$@" >> "$EVIDENCE_DIR/qemu-process.log" 2>&1 &
 QEMU_PID=$!
+
+if [ "$MODE" != desktop ]; then
+    # The generated ISOLINUX menu has timeout 0; select its default Live entry.
+    sleep "$BOOT_MENU_DELAY_SECONDS"
+    attempts=0
+    while :; do
+        if printf 'sendkey ret\n' | socat -T 8 - "UNIX-CONNECT:$MONITOR_SOCKET" >> "$EVIDENCE_DIR/firmware-input.log" 2>&1; then
+            break
+        fi
+        attempts=$((attempts + 1))
+        [ "$attempts" -lt 15 ] || fail "Could not select the default Live entry in the firmware boot menu."
+        sleep 1
+    done
+    printf 'key=ret\nselection=default_live_entry\n' > "$EVIDENCE_DIR/firmware-input.txt"
+fi
 
 capture_screenshot() {
     label=$1

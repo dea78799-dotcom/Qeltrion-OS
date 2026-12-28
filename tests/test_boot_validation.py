@@ -31,6 +31,14 @@ class BootValidationContractTests(unittest.TestCase):
             encoding="utf-8",
         )
         qemu.chmod(0o755)
+        fake_socat = fake_bin / "socat"
+        fake_socat.write_text(
+            "#!/bin/sh\n"
+            "cat >/dev/null\n"
+            "printf 'sendkey ret\\n' >> \"$QELTRION_FAKE_SOCAT_LOG\"\n",
+            encoding="utf-8",
+        )
+        fake_socat.chmod(0o755)
         iso = root / "live.iso"
         iso.write_bytes(b"fake ISO fixture")
         evidence = root / "evidence"
@@ -39,6 +47,8 @@ class BootValidationContractTests(unittest.TestCase):
             "PATH": f"{fake_bin}:/usr/bin:/bin",
             "QELTRION_FAKE_READY": "1" if ready else "0",
             "QELTRION_BOOT_TIMEOUT_SECONDS": timeout,
+            "QELTRION_BOOT_MENU_DELAY_SECONDS": "0",
+            "QELTRION_FAKE_SOCAT_LOG": str(root / "socat.log"),
         })
         if uefi:
             code = root / "OVMF_CODE.fd"
@@ -67,6 +77,8 @@ class BootValidationContractTests(unittest.TestCase):
         self.assertIn("-monitor", command)
         self.assertNotIn("-kernel", command)
         self.assertNotIn("-initrd", command)
+        self.assertIn("key=ret", (evidence / "firmware-input.txt").read_text())
+        self.assertIn("sendkey ret", (root / "socat.log").read_text())
 
     def test_bios_runner_records_failure_when_guest_never_becomes_ready(self):
         result, evidence = self._run_fake_qemu("bios", ready=False, timeout="1")
@@ -85,6 +97,12 @@ class BootValidationContractTests(unittest.TestCase):
         self.assertIn("-monitor", command)
         self.assertNotIn("-kernel", command)
         self.assertNotIn("-initrd", command)
+    def test_firmware_menu_selection_is_explicit_and_recorded(self):
+        source = RUNNER.read_text()
+        self.assertIn("sendkey ret", source)
+        self.assertIn("QELTRION_BOOT_MENU_DELAY_SECONDS", source)
+        self.assertIn("firmware-input.txt", source)
+
     def test_bios_mode_boots_the_iso_through_firmware(self):
         source = RUNNER.read_text()
         self.assertIn('-machine pc,accel=tcg -cdrom "$ISO" -boot order=d', source)
@@ -147,7 +165,7 @@ class BootValidationContractTests(unittest.TestCase):
         source = RUNNER.read_text()
         workflow = (ROOT / ".github/workflows/build-live-image.yml").read_text()
         desktop_packages = (ROOT / "build/variants/desktop/package-list.txt").read_text()
-        self.assertIn(" cp ps; do", source)
+        self.assertIn(" cp ps socat; do", source)
         self.assertIn("                procps \\", workflow)
         self.assertIn("procps", desktop_packages)
 
