@@ -43,38 +43,38 @@ class AuditScriptTests(unittest.TestCase):
         self.log = self.tmp / "commands.log"
         self.apt_config_output = self.tmp / "apt-config-output.txt"
         self.apt_config_output.write_text(
-            'Acquire::AllowInsecureRepositories "false";\\n'
-            'Acquire::AllowWeakRepositories "false";\\n'
-            'Acquire::AllowDowngradeToInsecureRepositories "false";\\n'
-            'APT::Get::AllowUnauthenticated "false";\\n'
-            'Acquire::Check-Date "true";\\n'
-            'Acquire::Check-Valid-Until "true";\\n'
-            'Acquire::https::Verify-Peer "true";\\n'
-            'Acquire::https::Verify-Host "true";\\n'
-            'Acquire::https::Proxy "https://apt-user:apt-secret@example.invalid";\\n',
+            'Acquire::AllowInsecureRepositories "false";\n'
+            'Acquire::AllowWeakRepositories "false";\n'
+            'Acquire::AllowDowngradeToInsecureRepositories "false";\n'
+            'APT::Get::AllowUnauthenticated "false";\n'
+            'Acquire::Check-Date "true";\n'
+            'Acquire::Check-Valid-Until "true";\n'
+            'Acquire::https::Verify-Peer "true";\n'
+            'Acquire::https::Verify-Host "true";\n'
+            'Acquire::https::Proxy "https://apt-user:apt-secret@example.invalid";\n',
             encoding="utf-8",
         )
         for name in ("awk", "sed"):
             (self.bin / name).symlink_to(pathlib.Path("/usr/bin") / name)
-        self._stub("date", 'printf "2026-12-28T00:00:00Z\\n"')
-        self._stub("uname", 'printf "Linux test 6.12.0 x86_64 GNU/Linux\\n"')
-        self._stub("id", 'printf "0\\n"')
-        self._stub("findmnt", 'printf "/ overlay overlay rw,relatime\\n"')
-        self._stub("dpkg-query", 'printf "base-files\\t13\\n"')
-        self._stub("systemctl", 'printf "ssh.service disabled\\n"')
-        self._stub("ss", 'printf "LISTEN 0 128 127.0.0.1:22 0.0.0.0:*\\n"')
-        self._stub("nft", 'printf "table inet filter { }\\n"')
-        self._stub("iptables", 'printf "%s\\n" "-P INPUT ACCEPT"')
-        self._stub("ufw", 'printf "Status: inactive\\n"')
+        self._stub("date", 'printf "2026-12-28T00:00:00Z\n"')
+        self._stub("uname", 'printf "Linux test 6.12.0 x86_64 GNU/Linux\n"')
+        self._stub("id", 'printf "0\n"')
+        self._stub("findmnt", 'printf "/ overlay overlay rw,relatime\n"')
+        self._stub("dpkg-query", 'printf "base-files\\t13\n"')
+        self._stub("systemctl", 'printf "ssh.service disabled\n"')
+        self._stub("ss", 'printf "LISTEN 0 128 127.0.0.1:22 0.0.0.0:*\n"')
+        self._stub("nft", 'printf "table inet filter { }\n"')
+        self._stub("iptables", 'printf "%s\n" "-P INPUT ACCEPT"')
+        self._stub("ufw", 'printf "Status: inactive\n"')
         for name in ("apt", "apt-get", "dpkg"):
-            self._stub(name, 'printf "unexpected mutating command\\n" >&2; exit 99')
+            self._stub(name, 'printf "unexpected mutating command\n" >&2; exit 99')
         self._stub("apt-config", 'if [ -f "$APT_CONFIG_TEST_OUTPUT" ]; then /bin/cat "$APT_CONFIG_TEST_OUTPUT"; fi')
 
     def _stub(self, name, body):
         path = self.bin / name
         path.write_text(
             "#!/bin/sh\n"
-            f"printf '%s %s\\n' '{name}' \"$*\" >> \"$AUDIT_TEST_LOG\"\n"
+            f"printf '%s %s\n' '{name}' \"$*\" >> \"$AUDIT_TEST_LOG\"\n"
             f"{body}\n",
             encoding="utf-8",
         )
@@ -119,14 +119,14 @@ class AuditScriptTests(unittest.TestCase):
 
     def test_apt_global_policy_fails_when_signature_or_freshness_checks_are_weakened(self):
         self.apt_config_output.write_text(
-            'Acquire::AllowInsecureRepositories "true";\\n'
-            'Acquire::AllowWeakRepositories "yes";\\n'
-            'Acquire::AllowDowngradeToInsecureRepositories "true";\\n'
-            'APT::Get::AllowUnauthenticated "1";\\n'
-            'Acquire::Check-Date "false";\\n'
-            'Acquire::Check-Valid-Until "false";\\n'
-            'Acquire::https::Verify-Peer "false";\\n'
-            'Acquire::https::Verify-Host "false";\\n',
+            'Acquire::AllowInsecureRepositories "true";\n'
+            'Acquire::AllowWeakRepositories "yes";\n'
+            'Acquire::AllowDowngradeToInsecureRepositories "true";\n'
+            'APT::Get::AllowUnauthenticated "1";\n'
+            'Acquire::Check-Date "false";\n'
+            'Acquire::Check-Valid-Until "false";\n'
+            'Acquire::https::Verify-Peer "false";\n'
+            'Acquire::https::Verify-Host "false";\n',
             encoding="utf-8",
         )
         result = self._run()
@@ -139,13 +139,13 @@ class AuditScriptTests(unittest.TestCase):
 
     def test_apt_source_options_that_bypass_authentication_are_reported(self):
         (self.fixture / "etc/apt/sources.list").write_text(
-            "deb [trusted=yes allow-insecure=yes] https://repo.invalid/debian trixie main\\n",
+            "deb [trusted=yes allow-insecure=yes] https://repo.invalid/debian trixie main\n",
             encoding="utf-8",
         )
         (self.fixture / "etc/apt/sources.list.d/extra.sources").write_text(
-            "Types: deb\\nURIs: https://repo.invalid/security\\nSuites: trixie-security\\n"
-            "Components: main\\nTrusted: yes\\nAllow-Weak: yes\\n"
-            "Allow-Downgrade-To-Insecure: yes\\n",
+            "Types: deb\nURIs: https://repo.invalid/security\nSuites: trixie-security\n"
+            "Components: main\nTrusted: yes\nAllow-Weak: yes\n"
+            "Allow-Downgrade-To-Insecure: yes\n",
             encoding="utf-8",
         )
         result = self._run()
