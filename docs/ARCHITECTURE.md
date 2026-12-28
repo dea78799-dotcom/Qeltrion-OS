@@ -75,7 +75,8 @@ Do not create empty directories solely to make the tree look complete.
 | Decision | Current status | Evidence required |
 |---|---|---|
 | Debian base for first prototype | Debian 13 Trixie Stable; minimal Live image built and booted in QEMU | Reproducible build and boot evidence recorded |
-| Qeltrion identity | 0.1 prototype metadata and chroot hook implemented; new ISO verification pending | SquashFS identity checks and QEMU boot evidence |\n| Desktop environment | TBD | Resource use, accessibility, usability, maintenance |
+| Qeltrion identity | 0.1 prototype metadata and chroot hook implemented; new ISO verification pending | SquashFS identity checks and QEMU boot evidence |
+| Desktop environment | TBD | Resource use, accessibility, usability, maintenance |
 | Live image and installer scope | Minimal Live image first; installer TBD | Prototype and installation testing |
 | Default tool collection | TBD | Threat model, user needs, license and maintenance review |
 | Secure Boot support | TBD | Signing, key ownership, reproducible release process |
