@@ -1,6 +1,6 @@
 # ADR 0002: Desktop environment for the first graphical prototype
 
-- **Status:** Proposed for the first graphical prototype; package and boot validation required
+- **Status:** Selected as the first graphical prototype baseline; package manifest and opt-in build workflow are integrated, but graphical ISO and session validation remain pending
 - **Date:** 2026-12-28
 - **Decision owners:** Qeltrion maintainers
 
@@ -55,7 +55,7 @@ Not selected for the first graphical milestone. A custom shell would expand the 
 
 ## Validation plan
 
-The first implementation must be introduced behind an explicit desktop package-list file and be tested independently from the existing console image.
+The first implementation is introduced behind `build/variants/desktop/package-list.txt` and an explicit `desktop` workflow input. The existing Console image remains the default and has passed hosted ISO and QEMU serial-console validation. The Desktop variant must be built and tested independently before it can be considered usable.
 
 - [ ] Confirm package installation succeeds from the official Trixie repositories.
 - [ ] Build a separate graphical Live ISO variant without replacing the current console recovery image.
