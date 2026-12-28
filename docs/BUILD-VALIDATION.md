@@ -79,12 +79,12 @@ The repository now contains `.github/workflows/ci.yml`. GitHub Actions ran the w
 - `dash -n scripts/qeltrion-audit` — PASS in each job
 - `dash -n build/live/auto/config` — PASS in each job
 
-The automated CI workflow covers the fixture-based unit tests and shell syntax. A separate manual workflow, `.github/workflows/build-live-image.yml`, has been added to build the ISO in a Debian Trixie container, check that the audit utility is present in the generated SquashFS filesystem, and upload the ISO with its checksum and build evidence. Its first hosted build has not yet been run. GitHub exposes its manual trigger after the workflow file is present on the repository's default branch. The hosted builder does not currently boot the ISO in QEMU; the QEMU integration above was verified separately on the project workstation.
+The automated CI workflow covers the fixture-based unit tests and shell syntax. A separate GitHub Actions workflow, `.github/workflows/build-live-image.yml`, builds the ISO in a Debian Trixie container, verifies the generated SquashFS, and uploads build evidence. Subsequent hosted Console and Desktop builds are recorded below. The hosted smoke harness currently uses direct kernel/initramfs boot rather than the ISO firmware/bootloader path.
 
 ## Limitations
 
 - The default Console image is a text-console Debian Live prototype.
-- An opt-in Xfce/X.Org/LightDM Desktop package variant is staged separately; hosted ISO and LightDM startup validation are in progress. A visible greeter and working Xfce session have not been confirmed.
+- An opt-in Xfce/X.Org/LightDM Desktop package variant is staged separately. Hosted package checks and a LightDM service-start marker have passed, but a visible greeter and working Xfce session have not been confirmed.
 - No Qeltrion-specific hardening profile, curated defensive tool collection, installer, or update workflow has been implemented or validated.
 - The audit is a read-only inventory tool, not a complete security audit.
 - A successful build, test suite, and QEMU smoke test do not establish production readiness.
@@ -126,8 +126,6 @@ The Qeltrion-branded Console variant completed its hosted build and headless QEM
 - Identity metadata: PASS; the workflow verified `ID=qeltrion`, `ID_LIKE=debian`, `VERSION_ID="0.1"`, `DEBIAN_CODENAME=trixie`, hostname `qeltrion`, and the Qeltrion prototype console banner.
 - QEMU: PASS; the live kernel and initramfs reached the serial login/getty readiness marker.
 - Uploaded artifact: [qeltrion-live-amd64-d1873df3d80c67a381bd4b9330be904ecd07e604-console](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52211960751/artifacts/18017410900). GitHub reports the uploaded archive digest as `1246041104905e108cdc5d5a92bf16232e1c79fda2362af72c1ffdf762e16f93`.
-
-The source commit used for this ISO predates the latest PR head only by documentation changes and a test-fixture cleanup. GitHub compare confirms that the six commits after the build source changed `docs/ROADMAP.md`, `scripts/README.md`, and `tests/test_build_config.py` only; no image-build source or workflow files changed.
 
 The successful QEMU check is a direct-kernel/initramfs serial-console smoke test. It does not validate firmware/bootloader menus, a graphical desktop, physical hardware, an installer, or update behavior.
 
