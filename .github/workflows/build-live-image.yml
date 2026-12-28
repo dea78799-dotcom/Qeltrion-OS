@@ -72,6 +72,25 @@ jobs:
               grep -F "usr/local/bin/qeltrion-audit" /tmp/qeltrion-squashfs-files.txt \
                 > /artifacts/AUDIT-INTEGRATION.txt
 
+              unsquashfs -cat "$SQUASHFS" etc/os-release > /artifacts/OS-RELEASE.txt
+              grep -Fx 'ID=qeltrion' /artifacts/OS-RELEASE.txt > /dev/null
+              grep -Fx 'ID_LIKE=debian' /artifacts/OS-RELEASE.txt > /dev/null
+              grep -Fx 'VERSION_ID="0.1"' /artifacts/OS-RELEASE.txt > /dev/null
+              grep -Fx 'DEBIAN_CODENAME=trixie' /artifacts/OS-RELEASE.txt > /dev/null
+
+              unsquashfs -cat "$SQUASHFS" etc/hostname > /artifacts/HOSTNAME.txt
+              grep -Fx 'qeltrion' /artifacts/HOSTNAME.txt > /dev/null
+              unsquashfs -cat "$SQUASHFS" etc/issue > /artifacts/ISSUE.txt
+              grep -F 'Qeltrion OS 0.1 Prototype' /artifacts/ISSUE.txt > /dev/null
+              {
+                printf "[os-release]\\n"
+                cat /artifacts/OS-RELEASE.txt
+                printf "[hostname]\\n"
+                cat /artifacts/HOSTNAME.txt
+                printf "[issue]\\n"
+                cat /artifacts/ISSUE.txt
+              } > /artifacts/IDENTITY-INTEGRATION.txt
+
               QELTRION_QEMU_TIMEOUT_SECONDS=120 \
                 sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
 
