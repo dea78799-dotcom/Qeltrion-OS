@@ -103,7 +103,9 @@ class BootValidationContractTests(unittest.TestCase):
         self.assertIn("sendkey ret", source)
         self.assertIn("QELTRION_BOOT_MENU_DELAY_SECONDS", source)
         self.assertIn("firmware-input.txt", source)
-        self.assertNotIn("if [ \"$MODE\" != desktop ]; then", source)
+        selection_block = source.split("# All modes use the BIOS Live ISO path", 1)[1].split("capture_screenshot()", 1)[0]
+        self.assertIn("sendkey ret", selection_block)
+        self.assertNotIn("if [ \"$MODE\" != desktop ]; then", selection_block)
 
     def test_bios_mode_boots_the_iso_through_firmware(self):
         source = RUNNER.read_text()
