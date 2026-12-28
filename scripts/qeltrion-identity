@@ -1,0 +1,80 @@
+#!/bin/sh
+set -eu
+
+if [ "$#" -gt 1 ]; then
+    printf 'Usage: %s [absolute-target-root]\n' "$0" >&2
+    exit 2
+fi
+
+TARGET_ROOT=${1:-/}
+case "$TARGET_ROOT" in
+    /*) ;;
+    *)
+        printf 'ERROR: target root must be an absolute directory.\n' >&2
+        exit 2
+        ;;
+esac
+
+if [ ! -d "$TARGET_ROOT" ]; then
+    printf 'ERROR: target root is not a directory: %s\n' "$TARGET_ROOT" >&2
+    exit 2
+fi
+
+if [ "$TARGET_ROOT" = "/" ]; then
+    ETC_DIR=/etc
+else
+    ETC_DIR=${TARGET_ROOT%/}/etc
+fi
+
+mkdir -p "$ETC_DIR"
+umask 077
+TEMP_FILE=
+
+cleanup() {
+    if [ -n "$TEMP_FILE" ]; then
+        rm -f "$TEMP_FILE"
+    fi
+}
+
+trap cleanup 0
+trap 'exit 1' HUP INT TERM
+
+write_file() {
+    DESTINATION=$1
+    TEMP_FILE=$(mktemp "$DESTINATION.qeltrion.XXXXXX")
+    cat > "$TEMP_FILE"
+    chmod 0644 "$TEMP_FILE"
+    mv -f "$TEMP_FILE" "$DESTINATION"
+    TEMP_FILE=
+}
+
+write_file "$ETC_DIR/os-release" <<'EOF'
+NAME="Qeltrion OS"
+PRETTY_NAME="Qeltrion OS 0.1 Prototype (based on Debian GNU/Linux 13)"
+ID=qeltrion
+ID_LIKE=debian
+VERSION="0.1 Prototype (Debian 13 Trixie base)"
+VERSION_ID="0.1"
+VERSION_CODENAME=prototype
+DEBIAN_CODENAME=trixie
+IMAGE_ID=qeltrion
+IMAGE_VERSION=0.1
+HOME_URL="https://github.com/dea78799-dotcom/Qeltrion-OS"
+DOCUMENTATION_URL="https://github.com/dea78799-dotcom/Qeltrion-OS"
+SUPPORT_URL="https://github.com/dea78799-dotcom/Qeltrion-OS/issues"
+BUG_REPORT_URL="https://github.com/dea78799-dotcom/Qeltrion-OS/issues"
+EOF
+
+write_file "$ETC_DIR/hostname" <<'EOF'
+qeltrion
+EOF
+
+write_file "$ETC_DIR/issue" <<'EOF'
+Qeltrion OS 0.1 Prototype\nKernel \r on \m\n
+EOF
+
+write_file "$ETC_DIR/issue.net" <<'EOF'
+Qeltrion OS 0.1 Prototype
+EOF
+
+printf 'P: Applied Qeltrion OS 0.1 prototype identity.\n'
