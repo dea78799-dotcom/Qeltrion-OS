@@ -139,7 +139,7 @@ El Torito boot img :  2  0x000000  UEFI  y  none  0x00  0x00
                     while not command.endswith(b"\n"):
                         command += connection.recv(1024)
                     target = command.decode("utf-8").split('"')[1]
-                    pathlib.Path(target).write_bytes(b"P6\n1 1\n255\n" + bytes((1, 2, 3)))
+                    pathlib.Path(target).write_bytes(b"P6\\n2 2\\n255\\n" + bytes(range(12)))
                     connection.sendall(b"Screenshot saved\n(qemu) ")
                 server.close()
 
