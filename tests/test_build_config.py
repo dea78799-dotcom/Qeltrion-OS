@@ -63,6 +63,27 @@ class LiveBuildConfigTests(unittest.TestCase):
             source.read_text(encoding="utf-8"),
         )
 
+    def test_serial_console_is_enabled_only_for_boot_validation_builds(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        default_arguments = pathlib.Path(self.env["LB_ARGS"]).read_text(encoding="utf-8")
+        self.assertNotIn("console=ttyS0", default_arguments)
+
+        self.env["QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE"] = "1"
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        validation_arguments = pathlib.Path(self.env["LB_ARGS"]).read_text(encoding="utf-8")
+        self.assertIn("--bootappend-live", validation_arguments)
+        self.assertIn("boot=live components", validation_arguments)
+        self.assertIn("console=ttyS0,115200n8", validation_arguments)
+        self.assertIn("systemd.show_status=1", validation_arguments)
+
+    def test_invalid_boot_validation_serial_console_value_is_rejected(self):
+        self.env["QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE"] = "yes"
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE", result.stderr)
+
     def test_invalid_desktop_variant_value_is_rejected(self):
         self.env["QELTRION_DESKTOP_VARIANT"] = "yes"
         result = self._run_config()
