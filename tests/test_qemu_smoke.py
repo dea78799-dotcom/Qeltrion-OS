@@ -18,6 +18,7 @@ class QemuSmokeTests(unittest.TestCase):
         self.iso = self.tmp / "qeltrion.iso"
         self.iso.write_bytes(b"test-iso")
         self.log = self.tmp / "qemu-serial.log"
+        self.qemu_args = self.tmp / "qemu-args.txt"
 
         xorriso = self.bin / "xorriso"
         xorriso.write_text(
@@ -51,6 +52,7 @@ class QemuSmokeTests(unittest.TestCase):
         env = os.environ.copy()
         env["PATH"] = str(self.bin) + os.pathsep + env.get("PATH", "")
         env["QELTRION_QEMU_TIMEOUT_SECONDS"] = "2"
+        env["QEMU_ARGS_FILE"] = str(self.qemu_args)
         if expect_lightdm:
             env["QELTRION_EXPECT_LIGHTDM"] = "1"
         return subprocess.run(
@@ -90,6 +92,18 @@ class QemuSmokeTests(unittest.TestCase):
         result = self._run(expect_lightdm=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("LightDM", result.stdout)
+
+    def test_desktop_mode_forwards_systemd_journal_to_serial_for_diagnostics(self):
+        self._write_qemu(
+            "printf '%s\\n' \"$@\" > \"$QEMU_ARGS_FILE\"\n"
+            "printf '%s\\n' 'systemd[1]: Started Light Display Manager.'\n"
+            "sleep 5"
+        )
+        result = self._run(expect_lightdm=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        arguments = self.qemu_args.read_text(encoding="utf-8")
+        self.assertIn("systemd.journald.forward_to_console=1", arguments)
+        self.assertIn("-vga", arguments)
 
     def test_fails_when_qemu_exits_before_readiness_marker(self):
         self._write_qemu("printf '%s\\n' 'Kernel panic - not syncing' >&2\nexit 1")
