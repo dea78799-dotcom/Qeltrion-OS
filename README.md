@@ -4,7 +4,7 @@
 
 Qeltrion OS is an experimental Debian-based Linux distribution focused on defensive cybersecurity, privacy-conscious computing, security education, and developer workflows.
 
-> **Project status: Experimental prototype.** The Debian 13 Trixie amd64 Console Live ISO has been built. The optional Xfce/X.Org/LightDM Desktop image was built and its desktop packages were verified in GitHub Actions [run #74](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52295102031) on 2026-12-28. That run's existing direct-kernel diagnostic reached the LightDM service-start marker; it did **not** validate BIOS/UEFI optical boot, a visible greeter, or a working Xfce session. BIOS/UEFI optical boot and graphical screenshot evidence are being validated separately. This is not a complete or supported Qeltrion release.
+> **Project status: Experimental prototype.** The Debian 13 Trixie amd64 Console Live ISO has been built. The optional Xfce/X.Org/LightDM Desktop image was built and its desktop packages were verified in GitHub Actions [run #74](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52295102031) on 2026-12-28. That run's existing direct-kernel diagnostic reached the LightDM service-start marker; it did **not** validate BIOS/UEFI optical boot, a visible greeter, or a working Xfce session. Run #78 exposed an interactive boot-menu wait: the ISO contains BIOS and UEFI El Torito entries, but the firmware-launched Debian Live menu waits for keyboard input. The validator now records this behavior and sends an explicit boot-menu Enter key before waiting for the serial login marker; a new firmware-validation run is required to confirm the fix. This is not a complete or supported Qeltrion release.
 
 ## Project goals
 
