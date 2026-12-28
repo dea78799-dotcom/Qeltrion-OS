@@ -80,4 +80,4 @@ install -D -m 0755 "$APPS_SOURCE" "$APPS_DEST"
 install -D -m 0755 "$CONTROL_SOURCE" "$CONTROL_DEST"
 install -D -m 0755 "$INFO_SOURCE" "$INFO_DEST"
 install -D -m 0755 "$PROCESS_SOURCE" "$PROCESS_DEST"
-printf 'P: Installed Qeltrion Audit, identity, time, battery, and applications, Control Center, and system information tools into Live image.\n'
+printf 'P: Installed Qeltrion Audit, identity, time, battery, and applications, Control Center, system information, and process inventory tools into Live image.\n'
