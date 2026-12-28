@@ -73,6 +73,10 @@ jobs:
               unsquashfs -ll "$SQUASHFS" > /tmp/qeltrion-squashfs-files.txt
               grep -F "usr/local/bin/qeltrion-audit" /tmp/qeltrion-squashfs-files.txt \
                 > /artifacts/AUDIT-INTEGRATION.txt
+              grep -F "usr/local/bin/qeltrion-time" /tmp/qeltrion-squashfs-files.txt \
+                > /artifacts/TIME-INTEGRATION.txt
+              unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-time > /artifacts/QELTRION-TIME-SCRIPT
+              dash -n /artifacts/QELTRION-TIME-SCRIPT
 
               unsquashfs -cat "$SQUASHFS" etc/os-release > /artifacts/OS-RELEASE.txt
               grep -Fx 'ID=qeltrion' /artifacts/OS-RELEASE.txt > /dev/null
