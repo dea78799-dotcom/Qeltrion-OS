@@ -95,7 +95,8 @@ jobs:
               test -x config/includes.chroot/usr/local/bin/qeltrion-processes
               test -x config/includes.chroot/usr/local/bin/qeltrion-resources
 
-              lb build 2>&1 | tee build.log
+              lb build 2>&1 | tee build.log | tee /artifacts/build.log
+              test -s /artifacts/build.log
 
               echo "P: Verifying generated ISO and SquashFS."
               ISO=live-image-amd64.hybrid.iso
@@ -181,7 +182,6 @@ jobs:
 
               echo "P: QEMU smoke test passed; collecting build artifacts."
               cp "$ISO" /artifacts/
-              cp build.log /artifacts/
               if test -f live-image-amd64.packages; then
                 cp live-image-amd64.packages /artifacts/
               fi
@@ -203,10 +203,11 @@ jobs:
             '
 
       - name: Upload ISO and build evidence
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: qeltrion-live-amd64-${{ github.sha }}-${{ github.event_name == 'workflow_dispatch' && inputs.variant || 'console' }}
           path: ${{ runner.temp }}/qeltrion-artifacts/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 3
           compression-level: 0
