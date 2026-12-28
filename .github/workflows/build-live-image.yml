@@ -8,7 +8,8 @@ on:
       - "hardening/**"
     paths:
       - ".github/workflows/build-live-image.yml"
-      - "build/live/**"
+      - "build/live/auto/**"
+      - "build/live/config/**"
       - "build/variants/**"
       - "scripts/qeltrion-audit"
       - "scripts/qeltrion-identity"
