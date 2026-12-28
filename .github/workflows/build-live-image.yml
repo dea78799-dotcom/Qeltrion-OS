@@ -58,7 +58,7 @@ jobs:
           docker run --rm --privileged --platform linux/amd64 \
             -e QELTRION_SOURCE_SHA="${GITHUB_SHA}" \
             -e QELTRION_RUN_ID="${GITHUB_RUN_ID}" \
-            -e QELTRION_DESKTOP_VARIANT="${QELTRION_DESKTOP_VARIANT}" \\
+            -e QELTRION_DESKTOP_VARIANT="${QELTRION_DESKTOP_VARIANT}" \
             -v "${GITHUB_WORKSPACE}:/workspace" \
             -v "${RUNNER_TEMP}/qeltrion-artifacts:/artifacts" \
             -w /workspace \
@@ -107,8 +107,8 @@ jobs:
                 echo "P: Verifying optional graphical desktop packages in SquashFS."
                 unsquashfs -cat "$SQUASHFS" var/lib/dpkg/status > /artifacts/DPKG-STATUS.txt
                 for package in xfce4 xserver-xorg lightdm lightdm-gtk-greeter; do
-                  if ! awk -v wanted="$package" "\\$1 == \\"Package:\" { package_name = \\$2 } \\$1 == \\"Status:\" && package_name == wanted && \\$4 == \\"installed\\" { found = 1 } END { exit !found }" /artifacts/DPKG-STATUS.txt; then
-                    printf "ERROR: Graphical desktop package is not installed: %s\\n" "$package" >&2
+                  if ! awk -v wanted="$package" "\$1 == \"Package:\" { package_name = \$2 } \$1 == \"Status:\" && package_name == wanted && \$4 == \"installed\" { found = 1 } END { exit !found }" /artifacts/DPKG-STATUS.txt; then
+                    printf "ERROR: Graphical desktop package is not installed: %s\n" "$package" >&2
                     exit 1
                   fi
                 done
@@ -185,7 +185,7 @@ jobs:
                 printf "workflow_run_id=%s\n" "$QELTRION_RUN_ID"
                 printf "build_container=debian:trixie\n"
                 printf "architecture=amd64\n"
-                printf "desktop_variant=%s\\n" "$QELTRION_DESKTOP_VARIANT"
+                printf "desktop_variant=%s\n" "$QELTRION_DESKTOP_VARIANT"
                 printf "live_build_version="
                 lb --version 2>&1 | head -n 1
                 printf "debootstrap_version="
