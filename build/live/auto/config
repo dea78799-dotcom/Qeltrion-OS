@@ -21,6 +21,9 @@ PROCESS_SOURCE="$REPO_ROOT/scripts/qeltrion-processes"
 PROCESS_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-processes"
 RESOURCE_SOURCE="$REPO_ROOT/scripts/qeltrion-resources"
 RESOURCE_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-resources"
+DESKTOP_LIST_SOURCE="$REPO_ROOT/build/variants/desktop/package-list.txt"
+DESKTOP_LIST_DEST="$SCRIPT_DIR/../config/package-lists/0100-qeltrion-desktop.list.chroot"
+DESKTOP_VARIANT=${QELTRION_DESKTOP_VARIANT:-0}
 
 if [ ! -f "$AUDIT_SOURCE" ]; then
     printf 'ERROR: Required Qeltrion audit script is missing: %s\n' "$AUDIT_SOURCE" >&2
@@ -88,4 +91,10 @@ install -D -m 0755 "$CONTROL_SOURCE" "$CONTROL_DEST"
 install -D -m 0755 "$INFO_SOURCE" "$INFO_DEST"
 install -D -m 0755 "$PROCESS_SOURCE" "$PROCESS_DEST"
 install -D -m 0755 "$RESOURCE_SOURCE" "$RESOURCE_DEST"
+if [ "$DESKTOP_VARIANT" = "1" ]; then
+    install -D -m 0644 "$DESKTOP_LIST_SOURCE" "$DESKTOP_LIST_DEST"
+    printf 'P: Enabled optional Qeltrion graphical desktop package set.\\n'
+else
+    rm -f "$DESKTOP_LIST_DEST"
+fi
 printf 'P: Installed Qeltrion Audit, identity, time, battery, and applications, Control Center, system information, process inventory, and resource monitor tools into Live image.\n'
