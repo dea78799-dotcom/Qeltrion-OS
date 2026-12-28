@@ -78,3 +78,30 @@ Debian Live runs this hook inside the image chroot after package and chroot conf
 The hook is build-time configuration, not a command to run on the host computer. During normal image construction, Live-build invokes it with no arguments so it targets the image chroot. Its optional absolute-root argument exists for isolated fixture tests; tests use a temporary directory and do not write to the host's `/etc`.
 
 The ISO application label and volume identifier are also set to Qeltrion prototype values. A hosted ISO build must verify the final metadata inside SquashFS before the identity layer is considered image-validated.
+
+
+## Qeltrion Time
+
+The `qeltrion-time` utility is installed at `/usr/local/bin/qeltrion-time`. It provides a read-only view of the current local time, UTC time, Unix timestamp, and systemd's NTP-synchronization state.
+
+Show the current clock status:
+
+~~~sh
+qeltrion-time status
+~~~
+
+Calculate the difference between two timestamps:
+
+~~~sh
+qeltrion-time diff "2026-12-28T08:00:00+07:00" "2026-12-28T09:30:00+07:00"
+~~~
+
+The output includes the signed difference in hours, minutes, and seconds, plus total seconds. Use ISO 8601 timestamps with explicit UTC offsets to avoid ambiguity around time zones and daylight-saving transitions.
+
+This utility does not set the clock, configure NTP, or replace the Linux kernel clock, the hardware real-time clock, or a time-synchronization service. The underlying Debian system provides timekeeping; this command exposes useful status and duration calculations. NTP state is reported as unknown when `timedatectl` is unavailable or cannot report synchronization.
+
+Run the fixture tests with:
+
+~~~sh
+python3 -m unittest tests.test_time -v
+~~~
