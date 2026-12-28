@@ -17,7 +17,7 @@ class QeltrionControlTests(unittest.TestCase):
         for name in ("qeltrion-battery", "qeltrion-apps", "qeltrion-time", "qeltrion-audit"):
             command = self.bin / name
             command.write_text(
-                "#!/bin/sh\nprintf '%s\\n' '" + name + " called: $*'\n",
+                "#!/bin/sh\nprintf '%s called: %s\\n' '" + name + "' \"$*\"\n",
                 encoding="utf-8",
             )
             command.chmod(0o755)
