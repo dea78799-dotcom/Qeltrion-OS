@@ -17,6 +17,7 @@ on:
       - "scripts/qeltrion-control"
       - "scripts/qeltrion-info"
       - "scripts/qeltrion-processes"
+      - "scripts/qeltrion-resources"
       - "scripts/qeltrion-qemu-smoke"
   workflow_dispatch:
 
@@ -72,6 +73,7 @@ jobs:
               test -x config/includes.chroot/usr/local/bin/qeltrion-control
               test -x config/includes.chroot/usr/local/bin/qeltrion-info
               test -x config/includes.chroot/usr/local/bin/qeltrion-processes
+              test -x config/includes.chroot/usr/local/bin/qeltrion-resources
 
               lb build 2>&1 | tee build.log
 
@@ -110,6 +112,10 @@ jobs:
               dash -n /artifacts/QELTRION-PROCESSES-SCRIPT
 
               unsquashfs -cat "$SQUASHFS" etc/os-release > /artifacts/OS-RELEASE.txt
+              grep -F "usr/local/bin/qeltrion-resources" /tmp/qeltrion-squashfs-files.txt > /artifacts/RESOURCES-INTEGRATION.txt
+              unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-resources > /artifacts/QELTRION-RESOURCES-SCRIPT
+              cmp /workspace/scripts/qeltrion-resources /artifacts/QELTRION-RESOURCES-SCRIPT
+              dash -n /artifacts/QELTRION-RESOURCES-SCRIPT
               grep -Fx 'ID=qeltrion' /artifacts/OS-RELEASE.txt > /dev/null
               grep -Fx 'ID_LIKE=debian' /artifacts/OS-RELEASE.txt > /dev/null
               grep -Fx 'VERSION_ID="0.1"' /artifacts/OS-RELEASE.txt > /dev/null
