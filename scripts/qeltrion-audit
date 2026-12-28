@@ -4,6 +4,7 @@ PROGRAM=${0##*/}
 OUTPUT=
 WARNINGS=0
 FAILURES=0
+APT_CONFIG_TMP=
 ROOT=${QELTRION_AUDIT_ROOT:-/}
 
 usage() {
@@ -55,6 +56,15 @@ root_file() {
         printf '%s/%s' "$ROOT" "${1#/}"
     fi
 }
+
+cleanup_apt_config() {
+    if [ -n "$APT_CONFIG_TMP" ]; then
+        rm -f "$APT_CONFIG_TMP"
+        APT_CONFIG_TMP=
+    fi
+}
+trap cleanup_apt_config 0
+trap 'exit 1' HUP INT TERM
 
 warn() {
     WARNINGS=$((WARNINGS + 1))
@@ -142,47 +152,65 @@ done
 
 section 'APT signature and transport policy'
 if command -v apt-config >/dev/null 2>&1; then
-    if APT_CONFIG_OUTPUT=$(APT_CONFIG=/dev/null apt-config \
-        -o "Dir::Etc::main=$(root_file /etc/apt/apt.conf)" \
-        -o "Dir::Etc::parts=$(root_file /etc/apt/apt.conf.d)" dump 2>/dev/null); then
-        if APT_FINDINGS=$(printf '%s\n' "$APT_CONFIG_OUTPUT" | awk '
-            {
-                key = tolower($1)
-                sub(/;$/, "", key)
-                value = tolower($2)
-                gsub(/[";]/, "", value)
-                enabled = (value == "true" || value == "yes" || value == "1")
-                disabled = (value == "false" || value == "no" || value == "0")
+    if command -v mktemp >/dev/null 2>&1; then
+        APT_OLD_UMASK=$(umask)
+        umask 077
+        APT_CONFIG_TMP=$(mktemp "${TMPDIR:-/tmp}/qeltrion-apt-config.XXXXXX") || APT_CONFIG_TMP=
+        umask "$APT_OLD_UMASK"
+        if [ -n "$APT_CONFIG_TMP" ]; then
+            APT_MAIN_CONFIG=$(root_file /etc/apt/apt.conf)
+            APT_PARTS_CONFIG=$(root_file /etc/apt/apt.conf.d)
+            if ! {
+                printf 'Dir::Etc::main "%s";\n' "$APT_MAIN_CONFIG"
+                printf 'Dir::Etc::parts "%s";\n' "$APT_PARTS_CONFIG"
+            } > "$APT_CONFIG_TMP"; then
+                warn 'Could not create temporary APT configuration; global policy is unknown.'
+            elif APT_CONFIG_OUTPUT=$(APT_CONFIG="$APT_CONFIG_TMP" apt-config dump 2>/dev/null); then
+                if APT_FINDINGS=$(printf '%s\n' "$APT_CONFIG_OUTPUT" | awk '
+                    {
+                        key = tolower($1)
+                        sub(/;$/, "", key)
+                        value = tolower($2)
+                        gsub(/[";]/, "", value)
+                        enabled = (value == "true" || value == "yes" || value == "1")
+                        disabled = (value == "false" || value == "no" || value == "0")
 
-                if (enabled && (key == "acquire::allowinsecurerepositories" || key == "acquire::allowweakrepositories" || key == "acquire::allowdowngradetoinsecurerepositories" || key == "apt::get::allowunauthenticated")) {
-                    print "global:" $1
-                } else if (disabled && (key == "acquire::check-date" || key == "acquire::check-valid-until")) {
-                    print "freshness:" $1
-                } else if (disabled && (key == "acquire::https::verify-peer" || key == "acquire::https::verify-host")) {
-                    print "tls:" $1
-                }
-            }
-        '); then
-            :
+                        if (enabled && (key == "acquire::allowinsecurerepositories" || key == "acquire::allowweakrepositories" || key == "acquire::allowdowngradetoinsecurerepositories" || key == "apt::get::allowunauthenticated")) {
+                            print "global:" $1
+                        } else if (disabled && (key == "acquire::check-date" || key == "acquire::check-valid-until")) {
+                            print "freshness:" $1
+                        } else if (disabled && (key == "acquire::https::verify-peer" || key == "acquire::https::verify-host")) {
+                            print "tls:" $1
+                        }
+                    }
+                '); then
+                    :
+                else
+                    APT_FINDINGS=
+                    warn 'APT policy output could not be parsed; global signature and transport policy is unknown.'
+                fi
+                if [ -n "$APT_FINDINGS" ]; then
+                    printf '%s\n' "$APT_FINDINGS" | while IFS= read -r FINDING; do
+                        case "$FINDING" in
+                            global:*) fail "APT global override enabled: ${FINDING#global:}" ;;
+                            freshness:*) fail "APT freshness check disabled: ${FINDING#freshness:}" ;;
+                            tls:*) fail "APT TLS verification disabled: ${FINDING#tls:}" ;;
+                        esac
+                    done
+                    APT_FAILURE_COUNT=$(printf '%s\n' "$APT_FINDINGS" | awk 'END { print NR + 0 }')
+                    FAILURES=$((FAILURES + APT_FAILURE_COUNT))
+                else
+                    printf 'APT global policy: PASS (no known insecure global overrides detected).\n'
+                fi
+            else
+                warn 'apt-config could not read the target APT configuration; global policy is unknown.'
+            fi
+            cleanup_apt_config
         else
-            APT_FINDINGS=
-            warn 'APT policy output could not be parsed; global signature and transport policy is unknown.'
-        fi
-        if [ -n "$APT_FINDINGS" ]; then
-            printf '%s\n' "$APT_FINDINGS" | while IFS= read -r FINDING; do
-                case "$FINDING" in
-                    global:*) fail "APT global override enabled: ${FINDING#global:}" ;;
-                    freshness:*) fail "APT freshness check disabled: ${FINDING#freshness:}" ;;
-                    tls:*) fail "APT TLS verification disabled: ${FINDING#tls:}" ;;
-                esac
-            done
-            APT_FAILURE_COUNT=$(printf '%s\n' "$APT_FINDINGS" | awk 'END { print NR + 0 }')
-            FAILURES=$((FAILURES + APT_FAILURE_COUNT))
-        else
-            printf 'APT global policy: PASS (no known insecure global overrides detected).\n'
+            warn 'mktemp could not create a temporary APT configuration; global policy is unknown.'
         fi
     else
-        warn 'apt-config could not read the APT configuration; global signature and transport policy is unknown.'
+        warn 'mktemp is unavailable; global APT policy is unknown.'
     fi
 else
     warn 'apt-config is unavailable; global signature and transport policy is unknown.'
