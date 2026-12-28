@@ -52,7 +52,7 @@ jobs:
             debian:trixie \
             bash -Eeuo pipefail -c '
               set -E
-              trap 'status=$?; printf "ERROR: Live image verification failed at line %s: %s (exit %s)\\n" "$LINENO" "$BASH_COMMAND" "$status" >&2; exit "$status"' ERR
+              trap "status=\$?; printf \"ERROR: Live image verification failed at line %s: %s (exit %s)\\n\" \"\$LINENO\" \"\$BASH_COMMAND\" \"\$status\" >&2; exit \"\$status\"" ERR
               export DEBIAN_FRONTEND=noninteractive
 
               apt-get update
@@ -140,6 +140,7 @@ jobs:
                 cat /artifacts/ISSUE.txt
               } > /artifacts/IDENTITY-INTEGRATION.txt
 
+              echo "P: Starting QEMU Live boot smoke test."
               QELTRION_QEMU_TIMEOUT_SECONDS=120 \
                 sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
 
