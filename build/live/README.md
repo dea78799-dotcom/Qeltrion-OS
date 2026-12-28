@@ -8,7 +8,7 @@ This directory contains the experimental Debian Live build configuration.
 - amd64 (x86_64)
 - ISO-hybrid Live image
 - Debian archive area: `main`
-- Minimal text-console system; no desktop environment, installer, or security-tool collection
+- Default Console variant boots to a text console; optional Desktop variant stages Xfce, X.Org, and LightDM
 - Booted to a live-user console in QEMU
 - Read-only Qeltrion audit utility included in the rebuilt Live filesystem and executed successfully as root in QEMU
 - Qeltrion 0.1 identity hook and ISO metadata are staged in the current identity branch; rebuilt-image verification is pending
@@ -81,7 +81,7 @@ A successful `SUMMARY: PASS` means the available collectors completed without wa
 
 The workflow at `.github/workflows/ci.yml` runs automatically for pull requests and pushes to the main branch; it can also be started manually with `workflow_dispatch`. It runs the unit tests on Python 3.11, 3.12, and 3.13, and validates all project shell scripts and the Live-build configuration with `dash -n`.
 
-The source CI workflow does not build the ISO. A separate workflow, `.github/workflows/build-live-image.yml`, builds inside a Debian Trixie container, checks that `qeltrion-audit`, `qeltrion-time`, and the Qeltrion identity are present in the generated SquashFS filesystem, boots the kernel/initramfs in headless QEMU, and uploads the ISO, checksum, package inventory, build log, boot log, and metadata. The earlier hosted build [52196474743](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52196474743) reached a serial login prompt; the current identity-branch build is being validated separately. The direct-kernel test bypasses BIOS/UEFI and the ISO bootloader menu.
+The source CI workflow does not build the ISO. A separate workflow, `.github/workflows/build-live-image.yml`, builds inside a Debian Trixie container, verifies the Qeltrion utilities and identity in SquashFS, then boots the kernel/initramfs in headless QEMU. The optional Desktop build additionally checks for Xfce, X.Org, and LightDM packages and waits for the LightDM service-start marker in the guest serial log. This marker proves service startup only; it does not prove that the greeter is visible or that an Xfce session works. The direct-kernel test bypasses BIOS/UEFI and the ISO bootloader menu. Latest source CI [52216785793](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52216785793) passed 76 tests on Python 3.11, 3.12, and 3.13. Desktop build [52216780441](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52216780441) is pending/in progress.
 
 ## Current validation status
 
@@ -94,8 +94,7 @@ The source CI workflow does not build the ISO. A separate workflow, `.github/wor
 - [x] Qeltrion 0.1 identity hook and ISO metadata staging added; hosted SquashFS verification pending.
 - [x] `qeltrion-time` source, duration calculator, fixture tests, and Live image staging added; hosted image verification pending.
 - [x] `auto/config` stages the audit into the Live filesystem.
-- [ ] All 27 unit tests pass on Python 3.11, 3.12, and 3.13; this count is the target for the current time-utility branch and must be updated after CI completes.
-- [x] Previous identity-only CI run [52204923685](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52204923685) passed on Python 3.11, 3.12, and 3.13; current time-utility CI verification is pending.
+- [x] All 76 unit tests pass on Python 3.11, 3.12, and 3.13 in CI run [52216785793](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52216785793).
 - [x] Rebuilt ISO containing the audit utility booted in QEMU.
 - [x] Audit utility executed inside the rebuilt Live image as root and reported `SUMMARY: PASS`.
 - [x] First GitHub-hosted ISO artifact created; SHA-256 verification succeeded.
@@ -110,4 +109,4 @@ The current feature branch stages two additional read-only commands into /usr/lo
 - qeltrion-battery status reads Linux power-supply data from /sys/class/power_supply. It reports battery charge/status when a battery is exposed by the hardware and reports whether an AC/USB power source is connected.
 - qeltrion-apps list lists visible desktop application entries from /usr/share/applications. It filters non-application, hidden, and NoDisplay entries. It does not execute desktop entry commands.
 
-The current Live image is still a minimal text-console system. It does not include a desktop environment, graphical battery indicator, or graphical application launcher. Therefore the application list may be empty until a desktop environment and applications are selected. The hosted builder must verify both utilities inside SquashFS before they are considered image-validated.
+The default Console image remains text-only. The optional Desktop variant includes a desktop stack, but it has not yet been visually verified. `qeltrion-battery` reports hardware battery and external-power data; `qeltrion-apps` inventories visible installed desktop application entries and does not launch them.
