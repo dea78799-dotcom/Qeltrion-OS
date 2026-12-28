@@ -1,0 +1,107 @@
+#!/bin/sh
+set -eu
+
+ROOT=${QELTRION_ROOT:-}
+
+usage() {
+    printf 'Qeltrion System Information — read-only system overview\n'
+    printf 'Usage: qeltrion-info [status|help]\n'
+}
+
+read_os_value() {
+    KEY=$1
+    FILE=$ROOT/etc/os-release
+    if [ -r "$FILE" ]; then
+        awk -F= -v key="$KEY" '
+            $1 == key {
+                value = substr($0, index($0, "=") + 1)
+                if (value ~ /^".*"$/ || value ~ /^\047.*\047$/)
+                    value = substr(value, 2, length(value) - 2)
+                print value
+                exit
+            }
+        ' "$FILE"
+    fi
+}
+
+show_status() {
+    OS_NAME=$(read_os_value NAME)
+    OS_VERSION=$(read_os_value VERSION_ID)
+    [ -n "$OS_NAME" ] || OS_NAME=unknown
+    [ -n "$OS_VERSION" ] || OS_VERSION=unknown
+
+    KERNEL=$(uname -r 2>/dev/null || printf 'unknown')
+    ARCH=$(uname -m 2>/dev/null || printf 'unknown')
+    OS_TYPE=$(uname -s 2>/dev/null || printf 'unknown')
+
+    printf 'Qeltrion System Information\n'
+    printf 'Distribution: %s\n' "$OS_NAME"
+    printf 'Version: %s\n' "$OS_VERSION"
+    printf 'Operating system: %s\n' "$OS_TYPE"
+    printf 'Kernel: %s\n' "$KERNEL"
+    printf 'Architecture: %s\n' "$ARCH"
+
+    UPTIME_FILE=$ROOT/proc/uptime
+    if [ -r "$UPTIME_FILE" ]; then
+        UPTIME=$(awk '{seconds = int($1); printf "%02d:%02d:%02d", seconds / 3600, (seconds % 3600) / 60, seconds % 60}' "$UPTIME_FILE")
+        printf 'Uptime: %s\n' "$UPTIME"
+    else
+        printf 'Uptime: unavailable\n'
+    fi
+
+    MEMINFO=$ROOT/proc/meminfo
+    if [ -r "$MEMINFO" ]; then
+        awk '
+            /^MemTotal:/ { total = $2 }
+            /^MemAvailable:/ { available = $2 }
+            END {
+                if (total > 0)
+                    printf "Memory total: %.2f GiB\n", total / 1048576
+                else
+                    print "Memory total: unavailable"
+                if (available > 0)
+                    printf "Memory available: %.2f GiB\n", available / 1048576
+                else
+                    print "Memory available: unavailable"
+            }
+        ' "$MEMINFO"
+    else
+        printf 'Memory total: unavailable\n'
+        printf 'Memory available: unavailable\n'
+    fi
+
+    if command -v df >/dev/null 2>&1; then
+        DISK_INFO=$(df -hP "$ROOT/" 2>/dev/null | awk 'NR == 2 { print; exit }' || :)
+        if [ -n "$DISK_INFO" ]; then
+            printf 'Root filesystem: %s\n' "$DISK_INFO"
+        else
+            printf 'Root filesystem: unavailable\n'
+        fi
+    else
+        printf 'Root filesystem: unavailable\n'
+    fi
+
+    printf 'Mode: read-only system information\n'
+}
+
+case "${1:-status}" in
+    status)
+        [ "$#" -le 1 ] || {
+            printf 'ERROR: status does not accept additional arguments.\n' >&2
+            exit 2
+        }
+        show_status
+        ;;
+    help|-h|--help)
+        [ "$#" -eq 1 ] || {
+            printf 'ERROR: help does not accept additional arguments.\n' >&2
+            exit 2
+        }
+        usage
+        ;;
+    *)
+        printf 'ERROR: Unknown command: %s\n' "$1" >&2
+        usage >&2
+        exit 2
+        ;;
+esac
