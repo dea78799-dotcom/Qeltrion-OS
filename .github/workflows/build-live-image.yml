@@ -15,6 +15,7 @@ on:
       - "scripts/qeltrion-battery"
       - "scripts/qeltrion-apps"
       - "scripts/qeltrion-control"
+      - "scripts/qeltrion-info"
       - "scripts/qeltrion-qemu-smoke"
   workflow_dispatch:
 
@@ -68,6 +69,7 @@ jobs:
               test -x config/includes.chroot/usr/local/bin/qeltrion-battery
               test -x config/includes.chroot/usr/local/bin/qeltrion-apps
               test -x config/includes.chroot/usr/local/bin/qeltrion-control
+              test -x config/includes.chroot/usr/local/bin/qeltrion-info
 
               lb build 2>&1 | tee build.log
 
@@ -88,6 +90,10 @@ jobs:
               cmp /workspace/scripts/qeltrion-battery /artifacts/QELTRION-BATTERY-SCRIPT
               dash -n /artifacts/QELTRION-BATTERY-SCRIPT
               grep -F "usr/local/bin/qeltrion-control" /tmp/qeltrion-squashfs-files.txt > /artifacts/CONTROL-INTEGRATION.txt
+              unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-info > /artifacts/QELTRION-INFO-SCRIPT
+              cmp /workspace/scripts/qeltrion-info /artifacts/QELTRION-INFO-SCRIPT
+              dash -n /artifacts/QELTRION-INFO-SCRIPT
+              grep -F "usr/local/bin/qeltrion-info" /tmp/qeltrion-squashfs-files.txt > /artifacts/INFO-INTEGRATION.txt
               unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-control > /artifacts/QELTRION-CONTROL-SCRIPT
               cmp /workspace/scripts/qeltrion-control /artifacts/QELTRION-CONTROL-SCRIPT
               dash -n /artifacts/QELTRION-CONTROL-SCRIPT
