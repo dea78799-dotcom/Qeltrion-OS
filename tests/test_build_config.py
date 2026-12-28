@@ -106,5 +106,38 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.assertTrue(installed.stat().st_mode & 0o111)
 
 
+    def test_auto_config_installs_executable_battery_and_apps_tools(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        for name in ("qeltrion-battery", "qeltrion-apps"):
+            source = self.repo / "scripts" / name
+            installed = (
+                self.repo
+                / "build/live/config/includes.chroot/usr/local/bin"
+                / name
+            )
+            self.assertTrue(installed.is_file(), name)
+            self.assertEqual(
+                installed.read_text(encoding="utf-8"),
+                source.read_text(encoding="utf-8"),
+            )
+            self.assertTrue(installed.stat().st_mode & 0o111, name)
+
+    def test_auto_config_fails_when_battery_or_apps_source_is_missing(self):
+        for name in ("qeltrion-battery", "qeltrion-apps"):
+            with self.subTest(name=name):
+                source = self.repo / "scripts" / name
+                source.unlink()
+                result = self._run_config()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(name.removeprefix("qeltrion-"), result.stderr.lower())
+                source.write_text(
+                    (SOURCE_ROOT / "scripts" / name).read_text(encoding="utf-8"),
+                    encoding="utf-8",
+                )
+                source.chmod(0o755)
+
+
 if __name__ == "__main__":
     unittest.main()
