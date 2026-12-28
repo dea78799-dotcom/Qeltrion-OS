@@ -45,7 +45,7 @@ mkdir -p "$EVIDENCE_DIR"
 : > "$EVIDENCE_DIR/serial.log"
 : > "$EVIDENCE_DIR/qemu-process.log"
 : > "$EVIDENCE_DIR/qemu-command.txt"
-for required in qemu-system-x86_64 grep tail sleep mktemp cp; do
+for required in qemu-system-x86_64 grep tail sleep mktemp cp ps; do
     command -v "$required" >/dev/null 2>&1 || fail "Required command is missing: $required"
 done
 

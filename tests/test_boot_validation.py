@@ -52,6 +52,14 @@ class BootValidationContractTests(unittest.TestCase):
         self.assertIn('if [ "$DESKTOP_VALIDATION" = "1" ]', source)
         self.assertIn("DESKTOP_VALIDATION_AUTOLOGIN_DEST", source)
 
+    def test_host_process_monitor_dependency_is_declared(self):
+        source = RUNNER.read_text()
+        workflow = (ROOT / ".github/workflows/build-live-image.yml").read_text()
+        desktop_packages = (ROOT / "build/variants/desktop/package-list.txt").read_text()
+        self.assertIn(" cp ps; do", source)
+        self.assertIn("                procps \\", workflow)
+        self.assertIn("procps", desktop_packages)
+
 
 if __name__ == "__main__":
     unittest.main()
