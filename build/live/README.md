@@ -102,3 +102,12 @@ The source CI workflow does not build the ISO. A separate workflow, `.github/wor
 - [x] Hosted headless QEMU smoke test reached the Live userspace serial login prompt (run 52196474743).
 
 The prototype is still experimental. No complete security assessment has been performed, and this is not a supported production release.
+
+## Battery and application inventory utilities
+
+The current feature branch stages two additional read-only commands into /usr/local/bin:
+
+- qeltrion-battery status reads Linux power-supply data from /sys/class/power_supply. It reports battery charge/status when a battery is exposed by the hardware and reports whether an AC/USB power source is connected.
+- qeltrion-apps list lists visible desktop application entries from /usr/share/applications. It filters non-application, hidden, and NoDisplay entries. It does not execute desktop entry commands.
+
+The current Live image is still a minimal text-console system. It does not include a desktop environment, graphical battery indicator, or graphical application launcher. Therefore the application list may be empty until a desktop environment and applications are selected. The hosted builder must verify both utilities inside SquashFS before they are considered image-validated.
