@@ -13,6 +13,8 @@ BATTERY_SOURCE="$REPO_ROOT/scripts/qeltrion-battery"
 BATTERY_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-battery"
 APPS_SOURCE="$REPO_ROOT/scripts/qeltrion-apps"
 APPS_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-apps"
+CONTROL_SOURCE="$REPO_ROOT/scripts/qeltrion-control"
+CONTROL_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-control"
 
 if [ ! -f "$AUDIT_SOURCE" ]; then
     printf 'ERROR: Required Qeltrion audit script is missing: %s\n' "$AUDIT_SOURCE" >&2
