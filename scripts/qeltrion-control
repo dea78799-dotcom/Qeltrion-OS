@@ -41,12 +41,13 @@ while :; do
         2) run_tool qeltrion-apps list ;;
         3) run_tool qeltrion-time status ;;
         4) run_tool qeltrion-audit "" ;;
+        5) run_tool qeltrion-info status ;;
         0)
             printf 'Leaving Qeltrion Control Center.\n'
             exit 0
             ;;
         *)
-            printf 'Invalid selection. Choose 0, 1, 2, 3, or 4.\n\n'
+            printf 'Invalid selection. Choose 0, 1, 2, 3, 4, or 5.\n\n'
             ;;
     esac
 done
