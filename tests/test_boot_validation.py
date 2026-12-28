@@ -1,6 +1,7 @@
 import os
 import pathlib
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -62,6 +63,8 @@ class BootValidationContractTests(unittest.TestCase):
         command = (evidence / "qemu-command.txt").read_text()
         self.assertIn("-cdrom", command)
         self.assertIn("-boot", command)
+        self.assertIn("-vnc", command)
+        self.assertIn("-monitor", command)
         self.assertNotIn("-kernel", command)
         self.assertNotIn("-initrd", command)
 
@@ -78,6 +81,8 @@ class BootValidationContractTests(unittest.TestCase):
         command = (evidence / "qemu-command.txt").read_text()
         self.assertIn("if=pflash,format=raw,readonly=on", command)
         self.assertIn("if=pflash,format=raw,file=", command)
+        self.assertIn("-vnc", command)
+        self.assertIn("-monitor", command)
         self.assertNotIn("-kernel", command)
         self.assertNotIn("-initrd", command)
     def test_bios_mode_boots_the_iso_through_firmware(self):
@@ -111,6 +116,21 @@ class BootValidationContractTests(unittest.TestCase):
         self.assertIn("height < 200", source)
         self.assertIn("visually uniform", source)
 
+    def test_screenshot_validator_accepts_nonuniform_ppm(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            image = pathlib.Path(temporary) / "screen.ppm"
+            pixels = bytes(component for index in range(320 * 200) for component in (index % 251, (index * 7) % 253, (index * 13) % 255))
+            image.write_bytes(b"P6\n320 200\n255\n" + pixels)
+            result = subprocess.run([sys.executable, str(SCREENSHOT), str(image)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_screenshot_validator_rejects_uniform_ppm(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            image = pathlib.Path(temporary) / "blank.ppm"
+            image.write_bytes(b"P6\n320 200\n255\n" + bytes((24, 24, 24)) * (320 * 200))
+            result = subprocess.run([sys.executable, str(SCREENSHOT), str(image)], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("uniform", result.stderr)
     def test_guest_desktop_check_covers_xorg_xfce_panel_and_terminal(self):
         source = DESKTOP.read_text()
         for token in ("xdpyinfo", "xfce4-session", "xfce4-panel", "lightdm", "xterm", "QELTRION_DESKTOP_VALIDATION_PASS"):
