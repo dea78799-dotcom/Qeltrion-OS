@@ -3,6 +3,7 @@ set -u
 PROGRAM=${0##*/}
 OUTPUT=
 WARNINGS=0
+FAILURES=0
 ROOT=${QELTRION_AUDIT_ROOT:-/}
 
 usage() {
@@ -58,6 +59,11 @@ root_file() {
 warn() {
     WARNINGS=$((WARNINGS + 1))
     printf 'WARN: %s\n' "$1"
+}
+
+fail() {
+    FAILURES=$((FAILURES + 1))
+    printf 'FAIL: %s\n' "$1"
 }
 
 section() { printf '\n## %s\n' "$1"; }
@@ -134,6 +140,151 @@ do
 done
 [ "$SOURCE_COUNT" -gt 0 ] || warn 'No APT source files were found.'
 
+section 'APT signature and transport policy'
+if command -v apt-config >/dev/null 2>&1; then
+    if APT_CONFIG_OUTPUT=$(APT_CONFIG=/dev/null apt-config \
+        -o "Dir::Etc::main=$(root_file /etc/apt/apt.conf)" \
+        -o "Dir::Etc::parts=$(root_file /etc/apt/apt.conf.d)" dump 2>/dev/null); then
+        APT_FINDINGS=$(printf '%s\n' "$APT_CONFIG_OUTPUT" | awk '
+            {
+                key = tolower($1)
+                sub(/;$/, "", key)
+                value = tolower($2)
+                gsub(/[";]/, "", value)
+                enabled = (value == "true" || value == "yes" || value == "1")
+                disabled = (value == "false" || value == "no" || value == "0")
+
+                if (enabled && (
+                    key == "acquire::allowinsecurerepositories" ||
+                    key == "acquire::allowweakrepositories" ||
+                    key == "acquire::allowdowngradetoinsecurerepositories" ||
+                    key == "apt::get::allowunauthenticated"
+                )) {
+                    print "global:" $1
+                } else if (disabled && (
+                    key == "acquire::check-date" ||
+                    key == "acquire::check-valid-until"
+                )) {
+                    print "freshness:" $1
+                } else if (disabled && (
+                    key == "acquire::https::verify-peer" ||
+                    key == "acquire::https::verify-host"
+                )) {
+                    print "tls:" $1
+                }
+            }
+        ')
+        if [ -n "$APT_FINDINGS" ]; then
+            printf '%s\n' "$APT_FINDINGS" | while IFS= read -r FINDING; do
+                case "$FINDING" in
+                    global:*) fail "APT global override enabled: ${FINDING#global:}" ;;
+                    freshness:*) fail "APT freshness check disabled: ${FINDING#freshness:}" ;;
+                    tls:*) fail "APT TLS verification disabled: ${FINDING#tls:}" ;;
+                esac
+            done
+            APT_FAILURE_COUNT=$(printf '%s\n' "$APT_FINDINGS" | awk 'END { print NR + 0 }')
+            FAILURES=$((FAILURES + APT_FAILURE_COUNT))
+        else
+            printf 'APT global policy: PASS (no known insecure global overrides detected).\n'
+        fi
+    else
+        warn 'apt-config could not read the APT configuration; global signature and transport policy is unknown.'
+    fi
+else
+    warn 'apt-config is unavailable; global signature and transport policy is unknown.'
+fi
+
+for SOURCE_FILE in \
+    "$(root_file /etc/apt/sources.list)" \
+    "$(root_file /etc/apt/sources.list.d)"/*.list \
+    "$(root_file /etc/apt/sources.list.d)"/*.sources
+do
+    [ -f "$SOURCE_FILE" ] || continue
+    SOURCE_NAME=${SOURCE_FILE#"$ROOT"}
+    case "$SOURCE_FILE" in
+        *.sources)
+            SOURCE_FINDINGS=$(awk -v source="$SOURCE_NAME" '
+                function flush_stanza() {
+                    if (enabled != "no") {
+                        if (trusted != "") print "trusted:" trusted ":" source
+                        if (allow_insecure != "") print "allow-insecure:" allow_insecure ":" source
+                        if (allow_weak != "") print "allow-weak:" allow_weak ":" source
+                        if (allow_downgrade != "") print "allow-downgrade-to-insecure:" allow_downgrade ":" source
+                    }
+                    enabled = "yes"
+                    trusted = ""
+                    allow_insecure = ""
+                    allow_weak = ""
+                    allow_downgrade = ""
+                }
+                BEGIN { enabled = "yes" }
+                /^[[:space:]]*$/ { flush_stanza(); next }
+                /^[[:space:]]*#/ { next }
+                {
+                    line = $0
+                    sub(/^[[:space:]]*/, "", line)
+                    key = tolower(line)
+                    sub(/:.*/, "", key)
+                    value = line
+                    sub(/^[^:]*:/, "", value)
+                    sub(/^[[:space:]]*/, "", value)
+                    sub(/[[:space:]]*$/, "", value)
+                    value = tolower(value)
+
+                    if (key == "enabled") enabled = value
+                    else if ((value == "yes" || value == "true") && key == "trusted") trusted = "Trusted: yes"
+                    else if ((value == "yes" || value == "true") && key == "allow-insecure") allow_insecure = "Allow-Insecure: yes"
+                    else if ((value == "yes" || value == "true") && key == "allow-weak") allow_weak = "Allow-Weak: yes"
+                    else if ((value == "yes" || value == "true") && key == "allow-downgrade-to-insecure") allow_downgrade = "Allow-Downgrade-To-Insecure: yes"
+                }
+                END { flush_stanza() }
+            ' "$SOURCE_FILE")
+            ;;
+        *)
+            SOURCE_FINDINGS=$(awk -v source="$SOURCE_NAME" '
+                {
+                    line = $0
+                    sub(/#.*/, "", line)
+                    lower = tolower(line)
+                    if (lower !~ /^[[:space:]]*deb(-src)?[[:space:]]/) next
+                    open_bracket = index(lower, "[")
+                    close_bracket = index(lower, "]")
+                    if (open_bracket == 0 || close_bracket <= open_bracket) next
+                    options = substr(lower, open_bracket + 1, close_bracket - open_bracket - 1)
+                    count = split(options, option, /[[:space:]]+/)
+                    for (i = 1; i <= count; i++) {
+                        split(option[i], pair, "=")
+                        key = pair[1]
+                        value = pair[2]
+                        if ((key == "trusted" || key == "allow-insecure" ||
+                             key == "allow-weak" || key == "allow-downgrade-to-insecure") &&
+                            (value == "yes" || value == "true")) {
+                            print key "=" value ":" source
+                        }
+                    }
+                }
+            ' "$SOURCE_FILE")
+            ;;
+    esac
+
+    if [ -n "$SOURCE_FINDINGS" ]; then
+        printf '%s\n' "$SOURCE_FINDINGS" | while IFS= read -r FINDING; do
+            case "$FINDING" in
+                trusted:*) fail "APT source override enabled: Trusted: yes (${FINDING#*:})" ;;
+                allow-insecure:*) fail "APT source override enabled: Allow-Insecure: yes (${FINDING#*:})" ;;
+                allow-weak:*) fail "APT source override enabled: Allow-Weak: yes (${FINDING#*:})" ;;
+                allow-downgrade-to-insecure:*) fail "APT source override enabled: Allow-Downgrade-To-Insecure: yes (${FINDING#*:})" ;;
+                trusted=yes:*) fail "APT source override enabled: trusted=yes (${FINDING#*:})" ;;
+                allow-insecure=yes:*) fail "APT source override enabled: allow-insecure=yes (${FINDING#*:})" ;;
+                allow-weak=yes:*) fail "APT source override enabled: allow-weak=yes (${FINDING#*:})" ;;
+                allow-downgrade-to-insecure=yes:*) fail "APT source override enabled: allow-downgrade-to-insecure=yes (${FINDING#*:})" ;;
+            esac
+        done
+        SOURCE_FAILURE_COUNT=$(printf '%s\n' "$SOURCE_FINDINGS" | awk 'END { print NR + 0 }')
+        FAILURES=$((FAILURES + SOURCE_FAILURE_COUNT))
+    fi
+done
+
 section 'Local accounts and administrative groups'
 PASSWD_FILE=$(root_file /etc/passwd)
 if [ -r "$PASSWD_FILE" ]; then
@@ -182,7 +333,9 @@ fi
 [ "$FIREWALL_TOOLS" -gt 0 ] || warn 'No supported firewall inspection command was found; firewall policy is unknown.'
 
 section 'Summary'
-if [ "$WARNINGS" -gt 0 ]; then
+if [ "$FAILURES" -gt 0 ]; then
+    printf 'SUMMARY: FAIL (%s security finding(s), %s warning(s))\n' "$FAILURES" "$WARNINGS"
+elif [ "$WARNINGS" -gt 0 ]; then
     printf 'SUMMARY: WARN (%s warning(s); collection completed with limitations)\n' "$WARNINGS"
 else
     printf 'SUMMARY: PASS (collectors completed; this is not a security assessment)\n'
