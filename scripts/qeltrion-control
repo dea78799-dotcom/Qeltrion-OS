@@ -52,7 +52,7 @@ while :; do
             exit 0
             ;;
         *)
-            printf 'Invalid selection. Choose 0, 1, 2, 3, 4, 5, or 6.\n\n'
+            printf 'Invalid selection. Choose 0, 1, 2, 3, 4, 5, 6, or 7.\n\n'
             ;;
     esac
 done
