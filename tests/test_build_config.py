@@ -63,6 +63,12 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("identity", result.stderr.lower())
 
+    def test_auto_config_fails_when_time_source_is_missing(self):
+        (self.repo / "scripts/qeltrion-time").unlink()
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("time", result.stderr.lower())
+
     def test_auto_config_installs_executable_identity_hook_and_brands_iso(self):
         result = self._run_config()
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -83,6 +89,21 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.assertIn("--iso-application Qeltrion OS 0.1 Prototype", arguments)
         self.assertIn("--iso-publisher Qeltrion OS Project", arguments)
         self.assertIn("--iso-volume QELTRION_0_1", arguments)
+
+    def test_auto_config_installs_executable_qeltrion_time_utility(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = self.repo / "scripts/qeltrion-time"
+        installed = (
+            self.repo
+            / "build/live/config/includes.chroot/usr/local/bin/qeltrion-time"
+        )
+        self.assertTrue(installed.is_file())
+        self.assertEqual(
+            installed.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+        self.assertTrue(installed.stat().st_mode & 0o111)
 
 
 if __name__ == "__main__":
