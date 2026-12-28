@@ -357,7 +357,7 @@ def run_qemu_case(
 def desktop_evidence_summary(serial_logs: Iterable[str], screenshots: Iterable[str | Path]) -> str:
     """Describe graphical evidence without treating service-start as visual success."""
     logs = "\n".join(serial_logs)
-    lightdm_seen = bool(re.search(r"Started Light Display Manager|Started lightdm\\.service", logs, re.IGNORECASE))
+    lightdm_seen = bool(re.search(r"Started Light Display Manager|Started lightdm\.service", logs, re.IGNORECASE))
     existing_shots = [Path(item).name for item in screenshots if Path(item).is_file()]
     shot_text = ", ".join(existing_shots) if existing_shots else "No screenshot was captured."
     return (
