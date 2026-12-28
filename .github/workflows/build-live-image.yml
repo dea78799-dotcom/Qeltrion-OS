@@ -3,7 +3,6 @@ name: Qeltrion Live ISO Builder
 on:
   push:
     branches:
-      - main
       - "feature/**"
       - "hardening/**"
     paths:
@@ -30,6 +29,13 @@ on:
         options:
           - console
           - desktop
+      source_branch:
+        description: "Source branch containing the Qeltrion OS build files"
+        type: choice
+        required: true
+        default: feature/qeltrion-identity-v1
+        options:
+          - feature/qeltrion-identity-v1
 
 permissions:
   contents: read
@@ -46,6 +52,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.source_branch || github.ref }}
 
       - name: Build inside a privileged Debian Trixie container
         shell: bash
@@ -56,7 +64,7 @@ jobs:
           mkdir -p "${RUNNER_TEMP}/qeltrion-artifacts"
 
           docker run --rm --privileged --platform linux/amd64 \
-            -e QELTRION_SOURCE_SHA="${GITHUB_SHA}" \
+            -e QELTRION_SOURCE_SHA="$(git rev-parse HEAD)" \
             -e QELTRION_RUN_ID="${GITHUB_RUN_ID}" \
             -e QELTRION_DESKTOP_VARIANT="${QELTRION_DESKTOP_VARIANT}" \
             -v "${GITHUB_WORKSPACE}:/workspace" \
