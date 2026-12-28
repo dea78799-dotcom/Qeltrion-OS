@@ -7,6 +7,7 @@ ISO=${2:-}
 EVIDENCE_DIR=${3:-}
 TIMEOUT_SECONDS=${QELTRION_BOOT_TIMEOUT_SECONDS:-180}
 BOOT_MENU_DELAY_SECONDS=${QELTRION_BOOT_MENU_DELAY_SECONDS:-5}
+UEFI_BOOT_MENU_DELAY_SECONDS=${QELTRION_UEFI_BOOT_MENU_DELAY_SECONDS:-20}
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 QEMU_PID=
 MONITOR_SOCKET=
@@ -42,6 +43,7 @@ case "$MODE" in bios|uefi|desktop) ;; *) usage; exit 2 ;; esac
 case "$TIMEOUT_SECONDS" in ''|*[!0-9]*) printf 'Invalid QELTRION_BOOT_TIMEOUT_SECONDS.\n' >&2; exit 2 ;; esac
 [ "$TIMEOUT_SECONDS" -gt 0 ] || { printf 'Timeout must be greater than zero.\n' >&2; exit 2; }
 case "$BOOT_MENU_DELAY_SECONDS" in *[!0-9]*|'') printf 'Invalid QELTRION_BOOT_MENU_DELAY_SECONDS.\n' >&2; exit 2 ;; esac
+case "$UEFI_BOOT_MENU_DELAY_SECONDS" in *[!0-9]*|'') printf 'Invalid QELTRION_UEFI_BOOT_MENU_DELAY_SECONDS.\n' >&2; exit 2 ;; esac
 
 mkdir -p "$EVIDENCE_DIR"
 : > "$EVIDENCE_DIR/serial.log"
@@ -98,9 +100,13 @@ printf '%s\n' "$@" > "$EVIDENCE_DIR/qemu-command.txt"
 "$@" >> "$EVIDENCE_DIR/qemu-process.log" 2>&1 &
 QEMU_PID=$!
 
-# All modes use the BIOS Live ISO path and must select its default boot entry.
-# The generated ISOLINUX menu has timeout 0; select its default Live entry.
-sleep "$BOOT_MENU_DELAY_SECONDS"
+# OVMF needs more time to load GRUB before its default Live entry can accept input.
+if [ "$MODE" = "uefi" ]; then
+    MENU_DELAY_SECONDS=$UEFI_BOOT_MENU_DELAY_SECONDS
+else
+    MENU_DELAY_SECONDS=$BOOT_MENU_DELAY_SECONDS
+fi
+sleep "$MENU_DELAY_SECONDS"
 attempts=0
 while :; do
     if printf 'sendkey ret\n' | socat -T 8 - "UNIX-CONNECT:$MONITOR_SOCKET" >> "$EVIDENCE_DIR/firmware-input.log" 2>&1; then
@@ -110,7 +116,7 @@ while :; do
     [ "$attempts" -lt 15 ] || fail "Could not select the default Live entry in the firmware boot menu."
     sleep 1
 done
-printf 'key=ret\nselection=default_live_entry\n' > "$EVIDENCE_DIR/firmware-input.txt"
+printf 'key=ret\nselection=default_live_entry\nmenu_delay_seconds=%s\n' "$MENU_DELAY_SECONDS" > "$EVIDENCE_DIR/firmware-input.txt"
 
 capture_screenshot() {
     label=$1

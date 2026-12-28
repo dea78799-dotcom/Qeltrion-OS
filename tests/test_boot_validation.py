@@ -31,6 +31,14 @@ class BootValidationContractTests(unittest.TestCase):
             encoding="utf-8",
         )
         qemu.chmod(0o755)
+        fake_sleep = fake_bin / "sleep"
+        fake_sleep.write_text(
+            "#!/bin/sh\\n"
+            "printf '%s\\n' \"$1\" >> \"$QELTRION_FAKE_SLEEP_LOG\"\\n"
+            "if [ \"$1\" = \"30\" ]; then exec /usr/bin/sleep \"$@\"; fi\\n",
+            encoding="utf-8",
+        )
+        fake_sleep.chmod(0o755)
         fake_socat = fake_bin / "socat"
         fake_socat.write_text(
             "#!/bin/sh\n"
@@ -49,6 +57,7 @@ class BootValidationContractTests(unittest.TestCase):
             "QELTRION_BOOT_TIMEOUT_SECONDS": timeout,
             "QELTRION_BOOT_MENU_DELAY_SECONDS": "0",
             "QELTRION_FAKE_SOCAT_LOG": str(evidence / "socat.log"),
+            "QELTRION_FAKE_SLEEP_LOG": str(evidence / "sleep.log"),
         })
         if uefi:
             code = root / "OVMF_CODE.fd"
@@ -89,6 +98,8 @@ class BootValidationContractTests(unittest.TestCase):
         result, evidence = self._run_fake_qemu("uefi", uefi=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("status=PASS", (evidence / "result.txt").read_text())
+        sleep_delays = (evidence / "sleep.log").read_text().splitlines()
+        self.assertIn("20", sleep_delays, "UEFI must wait for OVMF/GRUB menu initialization before sending Enter")
         self.assertEqual((evidence / "OVMF_VARS.fd").read_bytes(), b"OVMF VARS fixture")
         self.assertIn("key=ret", (evidence / "firmware-input.txt").read_text())
         command = (evidence / "qemu-command.txt").read_text()

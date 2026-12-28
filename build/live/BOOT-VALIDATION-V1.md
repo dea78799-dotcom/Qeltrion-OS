@@ -1,6 +1,6 @@
 # Qeltrion Boot Validation V1
 
-`qeltrion-boot-validation` boots the ISO as an optical disk through QEMU firmware. It never supplies `-kernel` or `-initrd`. BIOS/UEFI modes send Return through the QEMU monitor to select the default Live entry because the generated ISOLINUX menu has `timeout 0`; the selection is recorded in `firmware-input.txt`.
+`qeltrion-boot-validation` boots the ISO as an optical disk through QEMU firmware. It never supplies `-kernel` or `-initrd`. BIOS/UEFI modes send Return through the QEMU monitor to select the default Live entry; the selection and menu delay are recorded in `firmware-input.txt`. UEFI waits 20 seconds by default before sending Return so OVMF has time to load the GRUB menu; override this with `QELTRION_UEFI_BOOT_MENU_DELAY_SECONDS` when diagnosing slower firmware.
 
 - `bios`: SeaBIOS/legacy PC firmware, optical boot order, and guest serial getty/login readiness.
 - `uefi`: OVMF CODE and a fresh writable VARS copy, UEFI optical boot, and guest serial getty/login readiness.
