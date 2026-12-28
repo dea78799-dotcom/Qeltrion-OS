@@ -81,6 +81,7 @@ class LiveBuildConfigTests(unittest.TestCase):
 
         arguments = pathlib.Path(self.env["LB_ARGS"]).read_text(encoding="utf-8")
         self.assertIn("--iso-application Qeltrion OS 0.1 Prototype", arguments)
+        self.assertIn("--iso-publisher Qeltrion OS Project", arguments)
         self.assertIn("--iso-volume QELTRION_0_1", arguments)
 
 
