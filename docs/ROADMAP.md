@@ -92,3 +92,11 @@ A stable release is considered only after repeated successful releases, sustaine
 ## Priority rule
 
 Reliability, security evidence, and maintainability take priority over adding more tools or visual features. Version numbers and release dates will be assigned only after the build pipeline and release criteria are understood.
+
+### Current command-line system utilities
+
+- [x] Add qeltrion-battery to report battery state and external power using Linux power-supply sysfs.
+- [x] Add qeltrion-apps to list visible installed desktop application entries without launching them.
+- [ ] Confirm all 39 unit tests on Python 3.11, 3.12, and 3.13.
+- [ ] Verify both commands inside the generated SquashFS and repeat the QEMU boot test.
+- [ ] Choose and implement a desktop environment and graphical application launcher; this is separate from the text-mode inventory command.
