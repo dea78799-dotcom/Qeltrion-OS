@@ -20,6 +20,11 @@ if [ ! -f "$IDENTITY_SOURCE" ]; then
     exit 1
 fi
 
+if [ ! -f "$TIME_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion time utility is missing: %s\n' "$TIME_SOURCE" >&2
+    exit 1
+fi
+
 lb config noauto \
     --mode debian \
     --distribution trixie \
@@ -34,4 +39,5 @@ lb config noauto \
 
 install -D -m 0755 "$AUDIT_SOURCE" "$AUDIT_DEST"
 install -D -m 0755 "$IDENTITY_SOURCE" "$IDENTITY_DEST"
-printf 'P: Installed Qeltrion read-only audit and OS identity hook into Live image.\n'
+install -D -m 0755 "$TIME_SOURCE" "$TIME_DEST"
+printf 'P: Installed Qeltrion Audit, identity hook, and time utility into Live image.\n'
