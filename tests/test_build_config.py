@@ -18,35 +18,53 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.bin = pathlib.Path(self.temp.name) / "bin"
         self.bin.mkdir()
         lb = self.bin / "lb"
-        lb.write_text("#!/bin/sh\nprintf '%s\\n' \"$*\" > \"$LB_ARGS\"\n", encoding="utf-8")
+        lb.write_text(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" > \"$LB_ARGS\"\n",
+            encoding="utf-8",
+        )
         lb.chmod(0o755)
         self.env = os.environ.copy()
         self.env["PATH"] = str(self.bin) + os.pathsep + self.env.get("PATH", "")
         self.env["LB_ARGS"] = str(pathlib.Path(self.temp.name) / "lb-args.txt")
 
-    def test_auto_config_installs_audit_into_live_chroot_includes(self):
+    def _run_config(self):
         script = self.repo / "build/live/auto/config"
-        result = subprocess.run([ "sh", str(script)], cwd=script.parent.parent,
-                                env=self.env, text=True, capture_output=True)
+        return subprocess.run(
+            ["sh", str(script)],
+            cwd=script.parent.parent,
+            env=self.env,
+            text=True,
+            capture_output=True,
+        )
+
+    def test_auto_config_installs_audit_into_live_chroot_includes(self):
+        result = self._run_config()
         self.assertEqual(result.returncode, 0, result.stderr)
-        included = self.repo / "build/live/config/includes.chroot/usr/local/bin/qeltrion-audit"
+        included = (
+            self.repo
+            / "build/live/config/includes.chroot/usr/local/bin/qeltrion-audit"
+        )
         self.assertTrue(included.is_file())
-        self.assertEqual(included.read_text(encoding="utf-8"),
-                         (self.repo / "scripts/qeltrion-audit").read_text(encoding="utf-8"))
+        self.assertEqual(
+            included.read_text(encoding="utf-8"),
+            (self.repo / "scripts/qeltrion-audit").read_text(encoding="utf-8"),
+        )
         self.assertTrue(included.stat().st_mode & 0o111)
 
     def test_auto_config_fails_when_audit_source_is_missing(self):
         (self.repo / "scripts/qeltrion-audit").unlink()
-        script = self.repo / "build/live/auto/config"
-        result = subprocess.run(["sh", str(script)], cwd=script.parent.parent,
-                                env=self.env, text=True, capture_output=True)
+        result = self._run_config()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("audit", result.stderr.lower())
 
+    def test_auto_config_fails_when_identity_source_is_missing(self):
+        (self.repo / "scripts/qeltrion-identity").unlink()
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("identity", result.stderr.lower())
+
     def test_auto_config_installs_executable_identity_hook_and_brands_iso(self):
-        script = self.repo / "build/live/auto/config"
-        result = subprocess.run(["sh", str(script)], cwd=script.parent.parent,
-                                env=self.env, text=True, capture_output=True)
+        result = self._run_config()
         self.assertEqual(result.returncode, 0, result.stderr)
 
         source = self.repo / "scripts/qeltrion-identity"
