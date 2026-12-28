@@ -90,7 +90,7 @@ The source CI workflow does not build the ISO. A separate workflow, `.github/wor
 - [x] Original ISO booted in QEMU to a usable live-user text console.
 - [x] Read-only audit utility and fixture tests added.
 - [x] `auto/config` stages the audit into the Live filesystem.
-- [x] All 8 unit tests passed locally on Python 3.13.5.
+- [x] All 10 unit tests passed in GitHub Actions on Python 3.11, 3.12, and 3.13 (8 audit/build tests plus 2 QEMU-helper fixture tests).
 - [x] GitHub Actions matrix passed on Python 3.11, 3.12, and 3.13; both shell syntax checks passed.
 - [x] Rebuilt ISO containing the audit utility booted in QEMU.
 - [x] Audit utility executed inside the rebuilt Live image as root and reported `SUMMARY: PASS`.
