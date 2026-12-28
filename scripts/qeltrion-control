@@ -8,7 +8,7 @@ usage() {
     printf '  3) Time status\n'
     printf '  4) Read-only system audit\n'
     printf '  5) System information\n'
-    printf '  6) Running processes (read-only)\\n'\n    printf '  0) Exit\n'
+    printf '  6) Running processes (read-only)\n'
 }
 
 run_tool() {
@@ -43,6 +43,7 @@ while :; do
         3) run_tool qeltrion-time status ;;
         4) run_tool qeltrion-audit "" ;;
         5) run_tool qeltrion-info status ;;
+        6) run_tool qeltrion-processes list ;;
         0)
             printf 'Leaving Qeltrion Control Center.\n'
             exit 0
