@@ -9,6 +9,10 @@ IDENTITY_SOURCE="$REPO_ROOT/scripts/qeltrion-identity"
 IDENTITY_DEST="$SCRIPT_DIR/../config/hooks/live/0100-qeltrion-identity.hook.chroot"
 TIME_SOURCE="$REPO_ROOT/scripts/qeltrion-time"
 TIME_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-time"
+BATTERY_SOURCE="$REPO_ROOT/scripts/qeltrion-battery"
+BATTERY_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-battery"
+APPS_SOURCE="$REPO_ROOT/scripts/qeltrion-apps"
+APPS_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-apps"
 
 if [ ! -f "$AUDIT_SOURCE" ]; then
     printf 'ERROR: Required Qeltrion audit script is missing: %s\n' "$AUDIT_SOURCE" >&2
@@ -22,6 +26,16 @@ fi
 
 if [ ! -f "$TIME_SOURCE" ]; then
     printf 'ERROR: Required Qeltrion time utility is missing: %s\n' "$TIME_SOURCE" >&2
+    exit 1
+fi
+
+if [ ! -f "$BATTERY_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion battery utility is missing: %s\n' "$BATTERY_SOURCE" >&2
+    exit 1
+fi
+
+if [ ! -f "$APPS_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion applications utility is missing: %s\n' "$APPS_SOURCE" >&2
     exit 1
 fi
 
@@ -40,4 +54,6 @@ lb config noauto \
 install -D -m 0755 "$AUDIT_SOURCE" "$AUDIT_DEST"
 install -D -m 0755 "$IDENTITY_SOURCE" "$IDENTITY_DEST"
 install -D -m 0755 "$TIME_SOURCE" "$TIME_DEST"
-printf 'P: Installed Qeltrion Audit, identity hook, and time utility into Live image.\n'
+install -D -m 0755 "$BATTERY_SOURCE" "$BATTERY_DEST"
+install -D -m 0755 "$APPS_SOURCE" "$APPS_DEST"
+printf 'P: Installed Qeltrion Audit, identity, time, battery, and applications tools into Live image.\n'
