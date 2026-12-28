@@ -54,7 +54,7 @@ Run the standard-library test suite from the repository root:
 python3 -m unittest discover -s tests -v
 ~~~
 
-The 70 tests use temporary fixture files and stub commands. They cover credential/hash redaction, safe and unsafe APT configuration, APT source authentication-bypass options in both traditional and deb822 formats, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, read-only command use, Live-build staging, Qeltrion identity behavior, clock status, timestamp differences, battery sysfs reporting, desktop-entry filtering, Live-build staging, process inventory parsing and privacy boundaries, resource sampling and fallback behavior, and QEMU smoke-helper behavior.
+The 74 tests use temporary fixture files and stub commands. They cover credential/hash redaction, safe and unsafe APT configuration, APT source authentication-bypass options in both traditional and deb822 formats, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, read-only command use, Live-build staging, Qeltrion identity behavior, clock status, timestamp differences, battery sysfs reporting, desktop-entry filtering, Live-build staging, process inventory parsing and privacy boundaries, resource sampling and fallback behavior, and QEMU smoke-helper behavior.
 
 The utility has been executed inside the rebuilt QEMU Live image. Running it with administrative privileges completed with `SUMMARY: PASS`. This confirms that the available collectors completed; it is not a security score, vulnerability scan, or proof of an effective firewall policy. The full inventory report has not yet been archived as a project evidence artifact.
 
@@ -196,3 +196,12 @@ qeltrion-resources watch 5
 The watch interval is an integer from 1 to 60 seconds. Each CPU utilization reading takes an additional one-second sampling interval. The tool only reads system metrics; it does not change CPU frequency, memory, swap, storage, power settings, or running processes. It is a terminal monitor, not yet a graphical dashboard.
 
 The `QELTRION_ROOT` and `QELTRION_PROC_ROOT` environment variables are intended for isolated fixture tests. Normal use reads the running system. The tool is available as option 7 in Qeltrion Control Center.
+
+
+## Optional graphical desktop image variant
+
+The normal Live image remains text-console-only. The optional desktop package set is kept separate so routine builds and recovery images do not silently install a graphical stack.
+
+The first graphical prototype package set is Xfce on X.Org with LightDM and its GTK greeter. To request this variant in GitHub Actions, open the Qeltrion Live ISO Builder workflow, choose `desktop` in the `variant` input, and run the workflow. The default `console` variant does not stage these packages.
+
+The current desktop-variant checks verify package installation and expected files inside SquashFS. The shared QEMU smoke test still verifies the serial console only; it does not prove that LightDM displays a login screen or that an Xfce user session works. Those graphical checks remain a separate validation milestone. See [ADR 0002](../docs/decisions/0002-desktop-environment.md).
