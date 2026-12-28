@@ -81,9 +81,9 @@ class AuditScriptTests(unittest.TestCase):
         self._stub("ufw", 'printf "Status: inactive\n"')
         for name in ("apt", "apt-get", "dpkg"):
             self._stub(name, 'printf "unexpected mutating command\n" >&2; exit 99')
-        self._stub("apt-config", 'printf "APT_CONFIG=%s\\n" "$APT_CONFIG" >> "$AUDIT_TEST_LOG"\\n'
-                        'if [ ! -r "$APT_CONFIG" ]; then exit 3; fi\\n'
-                        '/bin/cat "$APT_CONFIG" >> "$AUDIT_TEST_LOG"\\n'
+        self._stub("apt-config", 'echo "APT_CONFIG=$APT_CONFIG" >> "$AUDIT_TEST_LOG"; '
+                        'if [ ! -r "$APT_CONFIG" ]; then exit 3; fi; '
+                        '/bin/cat "$APT_CONFIG" >> "$AUDIT_TEST_LOG"; '
                         'if [ "$APT_CONFIG_TEST_MODE" = "insecure" ]; then /bin/cat "$APT_CONFIG_INSECURE_FILE"; else /bin/cat "$APT_CONFIG_SECURE_FILE"; fi')
 
     def _stub(self, name, body):
