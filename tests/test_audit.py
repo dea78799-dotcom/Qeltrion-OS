@@ -41,19 +41,7 @@ class AuditScriptTests(unittest.TestCase):
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
         self.log = self.tmp / "commands.log"
-        self.apt_config_output = self.tmp / "apt-config-output.txt"
-        self.apt_config_output.write_text(
-            'Acquire::AllowInsecureRepositories "false";\n'
-            'Acquire::AllowWeakRepositories "false";\n'
-            'Acquire::AllowDowngradeToInsecureRepositories "false";\n'
-            'APT::Get::AllowUnauthenticated "false";\n'
-            'Acquire::Check-Date "true";\n'
-            'Acquire::Check-Valid-Until "true";\n'
-            'Acquire::https::Verify-Peer "true";\n'
-            'Acquire::https::Verify-Host "true";\n'
-            'Acquire::https::Proxy "https://apt-user:apt-secret@example.invalid";\n',
-            encoding="utf-8",
-        )
+        self.apt_config_mode = "secure"
         for name in ("awk", "sed"):
             (self.bin / name).symlink_to(pathlib.Path("/usr/bin") / name)
         self._stub("date", 'printf "2026-12-28T00:00:00Z\n"')
@@ -68,7 +56,11 @@ class AuditScriptTests(unittest.TestCase):
         self._stub("ufw", 'printf "Status: inactive\n"')
         for name in ("apt", "apt-get", "dpkg"):
             self._stub(name, 'printf "unexpected mutating command\n" >&2; exit 99')
-        self._stub("apt-config", 'if [ -f "$APT_CONFIG_TEST_OUTPUT" ]; then /bin/cat "$APT_CONFIG_TEST_OUTPUT"; fi')
+        self._stub("apt-config", 'if [ "$APT_CONFIG_TEST_MODE" = "insecure" ]; then\n'
+                        '    printf "%s\\n" \'Acquire::AllowInsecureRepositories "true";\' \'Acquire::AllowWeakRepositories "yes";\' \'Acquire::AllowDowngradeToInsecureRepositories "true";\' \'APT::Get::AllowUnauthenticated "1";\' \'Acquire::Check-Date "false";\' \'Acquire::Check-Valid-Until "false";\' \'Acquire::https::Verify-Peer "false";\' \'Acquire::https::Verify-Host "false";\'\n'
+                        'else\n'
+                        '    printf "%s\\n" \'Acquire::AllowInsecureRepositories "false";\' \'Acquire::AllowWeakRepositories "false";\' \'Acquire::AllowDowngradeToInsecureRepositories "false";\' \'APT::Get::AllowUnauthenticated "false";\' \'Acquire::Check-Date "true";\' \'Acquire::Check-Valid-Until "true";\' \'Acquire::https::Verify-Peer "true";\' \'Acquire::https::Verify-Host "true";\' \'Acquire::https::Proxy "https://apt-user:apt-secret@example.invalid";\'\n'
+                        'fi')
 
     def _stub(self, name, body):
         path = self.bin / name
@@ -84,7 +76,7 @@ class AuditScriptTests(unittest.TestCase):
         env = os.environ.copy()
         env["QELTRION_AUDIT_ROOT"] = str(self.fixture)
         env["AUDIT_TEST_LOG"] = str(self.log)
-        env["APT_CONFIG_TEST_OUTPUT"] = str(self.apt_config_output)
+        env["APT_CONFIG_TEST_MODE"] = self.apt_config_mode
         env["PATH"] = str(extra_path or self.bin)
         return subprocess.run(
             ["/bin/sh", str(SCRIPT), *args],
@@ -118,17 +110,7 @@ class AuditScriptTests(unittest.TestCase):
         self.assertIn("Dir::Etc::parts=", apt_call)
 
     def test_apt_global_policy_fails_when_signature_or_freshness_checks_are_weakened(self):
-        self.apt_config_output.write_text(
-            'Acquire::AllowInsecureRepositories "true";\n'
-            'Acquire::AllowWeakRepositories "yes";\n'
-            'Acquire::AllowDowngradeToInsecureRepositories "true";\n'
-            'APT::Get::AllowUnauthenticated "1";\n'
-            'Acquire::Check-Date "false";\n'
-            'Acquire::Check-Valid-Until "false";\n'
-            'Acquire::https::Verify-Peer "false";\n'
-            'Acquire::https::Verify-Host "false";\n',
-            encoding="utf-8",
-        )
+        self.apt_config_mode = "insecure"
         result = self._run()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("FAIL: APT global override enabled: Acquire::AllowInsecureRepositories", result.stdout)
