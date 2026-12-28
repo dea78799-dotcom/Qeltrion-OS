@@ -4,7 +4,7 @@
 
 Qeltrion OS is an experimental Debian-based Linux distribution focused on defensive cybersecurity, privacy-conscious computing, security education, and developer workflows.
 
-> **Project status: Experimental prototype.** The first minimal Debian Live ISO has been built and booted to a usable text console in QEMU. This is a validated base image, not yet a complete or supported Qeltrion release.
+> **Project status: Experimental prototype.** The minimal Debian Live ISO has been built and booted in QEMU. The read-only Qeltrion audit utility has also been integrated into a rebuilt image and executed successfully as root. This is not yet a complete or supported Qeltrion release.
 
 ## Project goals
 
@@ -17,9 +17,13 @@ Qeltrion does not currently claim to be equivalent or superior to Kali Linux. Th
 
 ## First prototype
 
-The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)**. Its minimal ISO-hybrid image was built successfully and smoke-tested in QEMU, reaching a live-user text console. It currently has no desktop environment, installer, Qeltrion-specific hardening profile, or curated defensive tool collection.
+The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)**. Its minimal ISO-hybrid image boots to a live-user text console. The read-only audit utility is staged into the Live filesystem and was run inside a rebuilt QEMU image; its root execution completed with `SUMMARY: PASS`.
 
-The base selection is documented in [ADR 0001](docs/decisions/0001-debian-base.md). The observed build and boot evidence is recorded in [First Live Image Validation](docs/BUILD-VALIDATION.md).
+GitHub Actions runs the fixture-based Python test suite on Python 3.11, 3.12, and 3.13, and checks both POSIX shell scripts. The GitHub-hosted Live ISO builder has completed its first build successfully. It created an amd64 ISO, verified the audit utility inside SquashFS, and uploaded the image with a SHA-256 checksum and build evidence. A headless QEMU serial-boot check has now been added to the builder and is undergoing its first hosted validation.
+
+The image currently has no desktop environment, installer, Qeltrion-specific hardening profile, or curated defensive tool collection. The audit report is an inventory, not a security assessment.
+
+The base selection is documented in [ADR 0001](docs/decisions/0001-debian-base.md). Build and runtime evidence is recorded in [First Live Image Validation](docs/BUILD-VALIDATION.md).
 
 ## Documentation
 
@@ -29,6 +33,8 @@ The base selection is documented in [ADR 0001](docs/decisions/0001-debian-base.m
 - [Debian base decision](docs/decisions/0001-debian-base.md)
 - [First Live image build guide](build/live/README.md)
 - [Build and boot validation evidence](docs/BUILD-VALIDATION.md)
+- [Security baseline design](docs/SECURITY-BASELINE.md)
+- [Read-only system audit](scripts/README.md)
 - [Security policy](SECURITY.md)
 
 ## Responsible use

@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
 
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)
+AUDIT_SOURCE="$REPO_ROOT/scripts/qeltrion-audit"
+AUDIT_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-audit"
+
 lb config noauto \
   --mode debian \
   --distribution trixie \
@@ -9,3 +14,11 @@ lb config noauto \
   --archive-areas main \
   --debian-installer none \
   "$@"
+
+if [ ! -f "$AUDIT_SOURCE" ]; then
+  printf 'ERROR: Required Qeltrion audit script is missing: %s\n' "$AUDIT_SOURCE" >&2
+  exit 1
+fi
+
+install -D -m 0755 "$AUDIT_SOURCE" "$AUDIT_DEST"
+printf 'P: Installed Qeltrion read-only audit into Live image.\n'

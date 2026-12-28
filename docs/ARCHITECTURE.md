@@ -72,7 +72,7 @@ Do not create empty directories solely to make the tree look complete.
 
 | Decision | Current status | Evidence required |
 |---|---|---|
-| Debian base for first prototype | Debian 13 Trixie Stable selected; QEMU validation pending | Successful live-image build and boot |
+| Debian base for first prototype | Debian 13 Trixie Stable; minimal Live image built and booted in QEMU | Reproducible build and boot evidence recorded |
 | Desktop environment | TBD | Resource use, accessibility, usability, maintenance |
 | Live image and installer scope | Minimal Live image first; installer TBD | Prototype and installation testing |
 | Default tool collection | TBD | Threat model, user needs, license and maintenance review |

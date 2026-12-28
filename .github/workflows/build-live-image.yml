@@ -1,0 +1,104 @@
+name: Qeltrion Live ISO Builder
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+      - "hardening/**"
+    paths:
+      - ".github/workflows/build-live-image.yml"
+      - "build/live/**"
+      - "scripts/qeltrion-audit"
+      - "scripts/qeltrion-qemu-smoke"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qeltrion-live-iso-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-live-iso:
+    name: Build Debian Trixie Live ISO
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Build inside a privileged Debian Trixie container
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "${RUNNER_TEMP}/qeltrion-artifacts"
+
+          docker run --rm --privileged --platform linux/amd64 \
+            -e QELTRION_SOURCE_SHA="${GITHUB_SHA}" \
+            -e QELTRION_RUN_ID="${GITHUB_RUN_ID}" \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            -v "${RUNNER_TEMP}/qeltrion-artifacts:/artifacts" \
+            -w /workspace \
+            debian:trixie \
+            bash -Eeuo pipefail -c '
+              export DEBIAN_FRONTEND=noninteractive
+
+              apt-get update
+              apt-get install -y \
+                live-build \
+                debootstrap \
+                xorriso \
+                squashfs-tools \
+                ca-certificates \
+                qemu-system-x86
+
+              cd /workspace/build/live
+              sh ./auto/config
+
+              test -x config/includes.chroot/usr/local/bin/qeltrion-audit
+
+              lb build 2>&1 | tee build.log
+
+              ISO=live-image-amd64.hybrid.iso
+              test -s "$ISO"
+
+              SQUASHFS=$(find binary -type f -name filesystem.squashfs -print -quit)
+              test -n "$SQUASHFS"
+              unsquashfs -ll "$SQUASHFS" > /tmp/qeltrion-squashfs-files.txt
+              grep -F "usr/local/bin/qeltrion-audit" /tmp/qeltrion-squashfs-files.txt \
+                > /artifacts/AUDIT-INTEGRATION.txt
+
+              QELTRION_QEMU_TIMEOUT_SECONDS=120 \
+                sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
+
+              cp "$ISO" /artifacts/
+              cp build.log /artifacts/
+              if test -f live-image-amd64.packages; then
+                cp live-image-amd64.packages /artifacts/
+              fi
+
+              {
+                printf "source_commit=%s\n" "$QELTRION_SOURCE_SHA"
+                printf "workflow_run_id=%s\n" "$QELTRION_RUN_ID"
+                printf "build_container=debian:trixie\n"
+                printf "architecture=amd64\n"
+                printf "live_build_version="
+                lb --version 2>&1 | head -n 1
+                printf "debootstrap_version="
+                debootstrap --version 2>&1 | head -n 1
+              } > /artifacts/BUILD-INFO.txt
+
+              cd /artifacts
+              sha256sum "$ISO" > SHA256SUMS
+            '
+
+      - name: Upload ISO and build evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: qeltrion-live-amd64-${{ github.sha }}
+          path: ${{ runner.temp }}/qeltrion-artifacts/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0

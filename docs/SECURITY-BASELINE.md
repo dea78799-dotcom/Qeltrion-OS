@@ -1,6 +1,6 @@
 # Qeltrion Security Baseline v0.1 (Design)
 
-**Status:** Proposed design; not implemented or security-tested.
+**Status:** Design with partial read-only verification implemented. This is not a security-tested configuration baseline or a hardening profile.
 
 This document defines minimum security properties for future Qeltrion image changes. It is a review checklist, not a claim that the current Debian Live prototype is hardened.
 
@@ -23,7 +23,7 @@ Initial target: Debian 13 Trixie amd64 Live image, exercised in QEMU for develop
 | Area | Required default | Verification evidence |
 |---|---|---|
 | Package sources | Official Debian Trixie repositories unless an ADR approves an exception | Inspect APT source files and package origin |
-| Package integrity | Keep APT repository signature verification enabled; no insecure-repository overrides | Inspect APT configuration and run package metadata update |
+| Package integrity | Keep APT repository signature verification enabled; no insecure-repository overrides | Read-only inspection of effective APT configuration and per-source options; separately verify key trust, repository origin, and package provenance |
 | Software scope | Install only packages required by documented user stories | Review tracked package lists and generated package inventory |
 | Privilege | Interactive account is unprivileged; administrative changes require explicit elevation | Inspect account groups, sudo policy, and effective privileges |
 | Services | No network-facing service enabled without a documented need | Enumerate enabled services and listening sockets |
@@ -49,11 +49,15 @@ A Live image commonly uses a read-only compressed filesystem with a writable ove
 
 1. Capture package and service inventories from the current image.
 2. Confirm the Live user privilege model and document it.
-3. Review APT sources and signature-verification settings.
+3. Inspect APT sources and signature-verification settings with the read-only audit; separately verify repository origin, keyring trust, and package provenance.
 4. Select and test a minimal firewall policy only after defining network use cases.
 5. Add automated checks for the requirements above.
 6. Repeat the QEMU boot smoke test after every image-affecting change.
 
 ## 7. Current status
 
-The first minimal Debian Live image passed a QEMU text-console boot smoke test. The requirements in this document have not yet been implemented or fully verified. See [first image validation](BUILD-VALIDATION.md).
+The read-only inventory utility and Live-build staging integration are present on the development branch. The audit now also inspects effective global APT configuration through `apt-config dump` and checks active `deb`/ `deb-src` and deb822 source entries for authentication-bypass options such as `trusted=yes`, `Trusted: yes`, `Allow-Insecure: yes`, and `Allow-Weak: yes`. It flags known unsafe global overrides for unauthenticated repositories, weak/insecure repositories, disabled Release-file freshness checks, and disabled HTTPS peer/host verification. It prints only the relevant APT directive names, not proxy values or credentials. To make `apt-config` read the target root rather than the host, the tool creates a mode-restricted temporary bootstrap file under `TMPDIR` and removes it after collection; it does not change persistent APT configuration. These collectors are read-only: they do not run `apt update`, install packages, change source files, or modify system settings.
+
+The expanded fixture suite contains 13 tests. GitHub Actions run [52199070601](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52199703843) passed on Python 3.11, 3.12, and 3.13, including POSIX shell syntax validation.
+
+This is deliberately a limited configuration audit, not proof of package authenticity. It does not yet enforce an official Debian repository allowlist, verify that each `Signed-By` keyring exists and contains the expected trusted key, verify installed package origins or signatures, or perform a package metadata update. APT defaults that are not explicitly weakened may not appear as explicit overrides; absence of a detected override is not a cryptographic validation. The utility's `SUMMARY: PASS` means its available collectors completed without warnings and no currently implemented finding was detected. It does not prove that the machine is secure. Firewall policy effectiveness, account privilege posture, service exposure, update process, and privacy defaults remain to be independently verified. A complete inventory snapshot has not yet been archived. See [first image validation](BUILD-VALIDATION.md).

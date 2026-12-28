@@ -1,0 +1,110 @@
+#!/bin/sh
+set -eu
+
+PROGRAM=${0##*/}
+ISO=${1:-}
+LOG=${2:-}
+BOOT_TIMEOUT=${QELTRION_QEMU_TIMEOUT_SECONDS:-150}
+WORK_DIR=
+QEMU_PID=
+
+usage() {
+    printf 'Usage: %s LIVE_ISO SERIAL_LOG\n' "$PROGRAM" >&2
+}
+
+fail() {
+    printf 'FAIL: %s\n' "$1" >&2
+    if [ -n "$LOG" ] && [ -f "$LOG" ]; then
+        tail -n 60 "$LOG" >&2 || true
+    fi
+    exit 1
+}
+
+cleanup() {
+    if [ -n "$QEMU_PID" ]; then
+        if kill -0 "$QEMU_PID" 2>/dev/null; then
+            kill "$QEMU_PID" 2>/dev/null || true
+        fi
+        wait "$QEMU_PID" 2>/dev/null || true
+    fi
+    if [ -n "$WORK_DIR" ]; then
+        rm -rf "$WORK_DIR"
+    fi
+}
+
+[ "$#" -eq 2 ] || { usage; exit 2; }
+[ -s "$ISO" ] || { usage; fail "ISO file is missing or empty: $ISO"; }
+case "$BOOT_TIMEOUT" in
+    ''|*[!0-9]*) fail "QELTRION_QEMU_TIMEOUT_SECONDS must be a positive integer." ;;
+esac
+[ "$BOOT_TIMEOUT" -gt 0 ] || fail "QELTRION_QEMU_TIMEOUT_SECONDS must be greater than zero."
+
+for required in xorriso qemu-system-x86_64 awk grep tail ps mktemp; do
+    command -v "$required" >/dev/null 2>&1 || fail "Required command is missing: $required"
+done
+
+WORK_DIR=$(mktemp -d)
+mkdir -p "$(dirname -- "$LOG")"
+: > "$LOG"
+
+xorriso -osirrox on -indev "$ISO" \
+    -extract /boot/grub/grub.cfg "$WORK_DIR/grub.cfg" \
+    -end >/dev/null 2>&1 || fail "Could not extract GRUB configuration from ISO."
+
+KERNEL_ISO_PATH=$(awk '$1 == "linux" { print $2; exit }' "$WORK_DIR/grub.cfg")
+INITRD_ISO_PATH=$(awk '$1 == "initrd" { print $2; exit }' "$WORK_DIR/grub.cfg")
+
+case "$KERNEL_ISO_PATH" in
+    /*) ;;
+    *) fail "Could not determine an absolute kernel path from GRUB configuration." ;;
+esac
+case "$INITRD_ISO_PATH" in
+    /*) ;;
+    *) fail "Could not determine an absolute initrd path from GRUB configuration." ;;
+esac
+
+xorriso -osirrox on -indev "$ISO" \
+    -extract "$KERNEL_ISO_PATH" "$WORK_DIR/vmlinuz" \
+    -extract "$INITRD_ISO_PATH" "$WORK_DIR/initrd.img" \
+    -end >/dev/null 2>&1 || fail "Could not extract the kernel and initrd from ISO."
+
+[ -s "$WORK_DIR/vmlinuz" ] || fail "Extracted kernel is missing or empty."
+[ -s "$WORK_DIR/initrd.img" ] || fail "Extracted initrd is missing or empty."
+
+qemu-system-x86_64 \
+    -accel tcg \
+    -m 2048 \
+    -smp 2 \
+    -kernel "$WORK_DIR/vmlinuz" \
+    -initrd "$WORK_DIR/initrd.img" \
+    -append "boot=live components console=ttyS0,115200n8 systemd.show_status=1" \
+    -drive "file=$ISO,media=cdrom,readonly=on,if=ide" \
+    -display none \
+    -serial stdio \
+    -monitor none \
+    -nic none \
+    -no-reboot > "$LOG" 2>&1 &
+QEMU_PID=$!
+
+elapsed=0
+while [ "$elapsed" -lt "$BOOT_TIMEOUT" ]; do
+    if grep -Eiq 'Started Serial Getty on ttyS0|login:' "$LOG"; then
+        printf 'PASS: Debian Live reached the serial getty in QEMU after %s second(s).\n' "$elapsed"
+        exit 0
+    fi
+
+    PROCESS_STATE=$(ps -o stat= -p "$QEMU_PID" 2>/dev/null || true)
+    case "$PROCESS_STATE" in
+        ''|Z*)
+            QEMU_STATUS=0
+            wait "$QEMU_PID" || QEMU_STATUS=$?
+            QEMU_PID=
+            fail "QEMU did not reach the serial readiness marker (process exited with status $QEMU_STATUS)."
+            ;;
+    esac
+
+    sleep 1
+    elapsed=$((elapsed + 1))
+done
+
+fail "QEMU did not reach the serial readiness marker within $BOOT_TIMEOUT second(s)."

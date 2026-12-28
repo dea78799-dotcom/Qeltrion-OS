@@ -1,0 +1,48 @@
+import os
+import pathlib
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+SOURCE_ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+
+class LiveBuildConfigTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.repo = pathlib.Path(self.temp.name) / "repo"
+        shutil.copytree(SOURCE_ROOT / "build", self.repo / "build")
+        shutil.copytree(SOURCE_ROOT / "scripts", self.repo / "scripts")
+        self.bin = pathlib.Path(self.temp.name) / "bin"
+        self.bin.mkdir()
+        lb = self.bin / "lb"
+        lb.write_text("#!/bin/sh\nprintf '%s\\n' \"$*\" > \"$LB_ARGS\"\n", encoding="utf-8")
+        lb.chmod(0o755)
+        self.env = os.environ.copy()
+        self.env["PATH"] = str(self.bin) + os.pathsep + self.env.get("PATH", "")
+        self.env["LB_ARGS"] = str(pathlib.Path(self.temp.name) / "lb-args.txt")
+
+    def test_auto_config_installs_audit_into_live_chroot_includes(self):
+        script = self.repo / "build/live/auto/config"
+        result = subprocess.run(["sh", str(script)], cwd=script.parent.parent,
+                                env=self.env, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        included = self.repo / "build/live/config/includes.chroot/usr/local/bin/qeltrion-audit"
+        self.assertTrue(included.is_file())
+        self.assertEqual(included.read_text(encoding="utf-8"),
+                         (self.repo / "scripts/qeltrion-audit").read_text(encoding="utf-8"))
+        self.assertTrue(included.stat().st_mode & 0o111)
+
+    def test_auto_config_fails_when_audit_source_is_missing(self):
+        (self.repo / "scripts/qeltrion-audit").unlink()
+        script = self.repo / "build/live/auto/config"
+        result = subprocess.run(["sh", str(script)], cwd=script.parent.parent,
+                                env=self.env, text=True, capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("audit", result.stderr.lower())
+
+
+if __name__ == "__main__":
+    unittest.main()
