@@ -19,7 +19,7 @@ Qeltrion does not currently claim to be equivalent or superior to Kali Linux. Th
 
 The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)**. Its minimal ISO-hybrid image boots to a live-user text console. The read-only audit utility is staged into the Live filesystem and was run inside a rebuilt QEMU image; its root execution completed with `SUMMARY: PASS`.
 
-GitHub Actions runs the fixture-based Python test suite on Python 3.11, 3.12, and 3.13, and checks both POSIX shell scripts. A separate manual Live ISO builder has been added to the development branch; its first hosted build is still pending. The builder is designed to create the ISO, verify that the audit utility is inside the SquashFS filesystem, and upload the image with checksum and build evidence. QEMU boot validation remains a separate image-level test.
+GitHub Actions runs the fixture-based Python test suite on Python 3.11, 3.12, and 3.13, and checks both POSIX shell scripts. The GitHub-hosted Live ISO builder has completed its first build successfully. It created an amd64 ISO, verified the audit utility inside SquashFS, and uploaded the image with a SHA-256 checksum and build evidence. A headless QEMU serial-boot check has now been added to the builder and is undergoing its first hosted validation.
 
 The image currently has no desktop environment, installer, Qeltrion-specific hardening profile, or curated defensive tool collection. The audit report is an inventory, not a security assessment.
 
