@@ -79,7 +79,7 @@ A successful `SUMMARY: PASS` means the available collectors completed without wa
 
 The workflow at `.github/workflows/ci.yml` runs automatically for pull requests and pushes to the main branch; it can also be started manually with `workflow_dispatch`. It runs the unit tests on Python 3.11, 3.12, and 3.13, and validates shell syntax with `dash -n`.
 
-The source CI workflow does not build the ISO. A separate workflow, `.github/workflows/build-live-image.yml`, has been added for manual use. It builds inside a Debian Trixie container, checks that `qeltrion-audit` is present in the generated SquashFS filesystem, and uploads the ISO, SHA-256 checksum, package inventory, build log, and build metadata as an artifact with short retention. This workflow has not yet had its first hosted build. GitHub only exposes the manual Run workflow button after the workflow file exists on the repository's default branch; see [GitHub's manual workflow documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow). The hosted builder does not currently boot the ISO in QEMU.
+The source CI workflow does not build the ISO. A separate workflow, `.github/workflows/build-live-image.yml`, builds inside a Debian Trixie container, checks that `qeltrion-audit` is present in the generated SquashFS filesystem, boots the kernel/initramfs in headless QEMU, and uploads the ISO, checksum, package inventory, build log, boot log, and metadata. Hosted build run [52196474743](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52196474743) completed successfully and reached a serial login prompt. The direct-kernel test bypasses BIOS/UEFI and the ISO bootloader menu.
 
 ## Current validation status
 
@@ -95,6 +95,6 @@ The source CI workflow does not build the ISO. A separate workflow, `.github/wor
 - [x] Rebuilt ISO containing the audit utility booted in QEMU.
 - [x] Audit utility executed inside the rebuilt Live image as root and reported `SUMMARY: PASS`.
 - [x] First GitHub-hosted ISO artifact created; SHA-256 verification succeeded.
-- [ ] Headless QEMU serial-getty smoke test passes on the latest builder revision.
+- [x] Hosted headless QEMU smoke test reached the Live userspace serial login prompt (run 52196474743).
 
 The prototype is still experimental. No complete security assessment has been performed, and this is not a supported production release.
