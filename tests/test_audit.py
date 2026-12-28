@@ -41,6 +41,19 @@ class AuditScriptTests(unittest.TestCase):
         self.bin = self.tmp / "bin"
         self.bin.mkdir()
         self.log = self.tmp / "commands.log"
+        self.apt_config_output = self.tmp / "apt-config-output.txt"
+        self.apt_config_output.write_text(
+            'Acquire::AllowInsecureRepositories "false";\\n'
+            'Acquire::AllowWeakRepositories "false";\\n'
+            'Acquire::AllowDowngradeToInsecureRepositories "false";\\n'
+            'APT::Get::AllowUnauthenticated "false";\\n'
+            'Acquire::Check-Date "true";\\n'
+            'Acquire::Check-Valid-Until "true";\\n'
+            'Acquire::https::Verify-Peer "true";\\n'
+            'Acquire::https::Verify-Host "true";\\n'
+            'Acquire::https::Proxy "https://apt-user:apt-secret@example.invalid";\\n',
+            encoding="utf-8",
+        )
         for name in ("awk", "sed"):
             (self.bin / name).symlink_to(pathlib.Path("/usr/bin") / name)
         self._stub("date", 'printf "2026-12-28T00:00:00Z\\n"')
@@ -55,6 +68,7 @@ class AuditScriptTests(unittest.TestCase):
         self._stub("ufw", 'printf "Status: inactive\\n"')
         for name in ("apt", "apt-get", "dpkg"):
             self._stub(name, 'printf "unexpected mutating command\\n" >&2; exit 99')
+        self._stub("apt-config", 'if [ -f "$APT_CONFIG_TEST_OUTPUT" ]; then /bin/cat "$APT_CONFIG_TEST_OUTPUT"; fi')
 
     def _stub(self, name, body):
         path = self.bin / name
@@ -70,6 +84,7 @@ class AuditScriptTests(unittest.TestCase):
         env = os.environ.copy()
         env["QELTRION_AUDIT_ROOT"] = str(self.fixture)
         env["AUDIT_TEST_LOG"] = str(self.log)
+        env["APT_CONFIG_TEST_OUTPUT"] = str(self.apt_config_output)
         env["PATH"] = str(extra_path or self.bin)
         return subprocess.run(
             ["/bin/sh", str(SCRIPT), *args],
@@ -91,6 +106,55 @@ class AuditScriptTests(unittest.TestCase):
         self.assertNotIn("DO_NOT_LEAK", result.stdout)
         self.assertNotIn("alice:secret", result.stdout)
         self.assertNotIn("token:abc", result.stdout)
+
+    def test_apt_global_policy_passes_and_does_not_disclose_proxy_credentials(self):
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("APT global policy: PASS", result.stdout)
+        self.assertNotIn("apt-secret", result.stdout)
+        calls = self.log.read_text(encoding="utf-8").splitlines()
+        apt_call = next((call for call in calls if call.startswith("apt-config ")), "")
+        self.assertIn("Dir::Etc::main=", apt_call)
+        self.assertIn("Dir::Etc::parts=", apt_call)
+
+    def test_apt_global_policy_fails_when_signature_or_freshness_checks_are_weakened(self):
+        self.apt_config_output.write_text(
+            'Acquire::AllowInsecureRepositories "true";\\n'
+            'Acquire::AllowWeakRepositories "yes";\\n'
+            'Acquire::AllowDowngradeToInsecureRepositories "true";\\n'
+            'APT::Get::AllowUnauthenticated "1";\\n'
+            'Acquire::Check-Date "false";\\n'
+            'Acquire::Check-Valid-Until "false";\\n'
+            'Acquire::https::Verify-Peer "false";\\n'
+            'Acquire::https::Verify-Host "false";\\n',
+            encoding="utf-8",
+        )
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("FAIL: APT global override enabled: Acquire::AllowInsecureRepositories", result.stdout)
+        self.assertIn("FAIL: APT global override enabled: APT::Get::AllowUnauthenticated", result.stdout)
+        self.assertIn("FAIL: APT freshness check disabled: Acquire::Check-Valid-Until", result.stdout)
+        self.assertIn("FAIL: APT TLS verification disabled: Acquire::https::Verify-Peer", result.stdout)
+        self.assertIn("SUMMARY: FAIL", result.stdout)
+
+    def test_apt_source_options_that_bypass_authentication_are_reported(self):
+        (self.fixture / "etc/apt/sources.list").write_text(
+            "deb [trusted=yes allow-insecure=yes] https://repo.invalid/debian trixie main\\n",
+            encoding="utf-8",
+        )
+        (self.fixture / "etc/apt/sources.list.d/extra.sources").write_text(
+            "Types: deb\\nURIs: https://repo.invalid/security\\nSuites: trixie-security\\n"
+            "Components: main\\nTrusted: yes\\nAllow-Weak: yes\\n"
+            "Allow-Downgrade-To-Insecure: yes\\n",
+            encoding="utf-8",
+        )
+        result = self._run()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("FAIL: APT source override enabled: trusted=yes", result.stdout)
+        self.assertIn("FAIL: APT source override enabled: allow-insecure=yes", result.stdout)
+        self.assertIn("FAIL: APT source override enabled: Trusted: yes", result.stdout)
+        self.assertIn("FAIL: APT source override enabled: Allow-Weak: yes", result.stdout)
+        self.assertIn("SUMMARY: FAIL", result.stdout)
 
     def test_optional_missing_commands_warn_without_aborting(self):
         minimal = self.tmp / "minimal-bin"
