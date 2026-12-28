@@ -13,8 +13,9 @@ LIVE_CONFIG = ROOT / "build/live/auto/config"
 
 class BootValidationContractTests(unittest.TestCase):
     def _run_fake_qemu(self, mode, ready=True, timeout="5", uefi=False):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = pathlib.Path(temporary)
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = pathlib.Path(temporary.name)
             fake_bin = root / "bin"
             fake_bin.mkdir()
             qemu = fake_bin / "qemu-system-x86_64"
