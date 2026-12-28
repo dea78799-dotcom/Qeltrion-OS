@@ -172,30 +172,65 @@ def _read_monitor_prompt(connection: socket.socket, timeout: float) -> bytes:
     raise TimeoutError("QEMU monitor prompt was not received.")
 
 
+def _is_valid_ppm(path: Path) -> bool:
+    try:
+        if path.stat().st_size <= 16:
+            return False
+        with path.open("rb") as image_file:
+            return image_file.read(2) in {b"P3", b"P6"}
+    except OSError:
+        return False
+
+
+def send_monitor_command(
+    monitor_socket: str | Path,
+    command: str,
+    timeout: float = 3.0,
+) -> bool:
+    """Send one single-line HMP command and confirm the monitor returns its prompt."""
+    if not command or "\n" in command or "\r" in command:
+        return False
+    connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        connection.settimeout(timeout)
+        connection.connect(str(monitor_socket))
+        _read_monitor_prompt(connection, timeout)
+        connection.sendall((command + "\n").encode("utf-8"))
+        response = _read_monitor_prompt(connection, timeout)
+        return b"(qemu)" in response and b"Error" not in response
+    except (OSError, TimeoutError):
+        return False
+    finally:
+        connection.close()
+
+
 def capture_screendump(
     monitor_socket: str | Path,
     output_path: str | Path,
     timeout: float = 3.0,
 ) -> bool:
-    """Request a PPM screenshot using QEMU's HMP monitor over a local Unix socket."""
+    """Request a PPM screenshot and validate the image, not QEMU's response wording."""
     monitor_socket = Path(monitor_socket)
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     resolved = str(output_path.resolve())
     if '"' in resolved or "\n" in resolved:
         return False
+    try:
+        output_path.unlink(missing_ok=True)
+    except OSError:
+        return False
 
     connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-    connection.settimeout(0.2)
     try:
         connection.settimeout(timeout)
         connection.connect(str(monitor_socket))
         _read_monitor_prompt(connection, timeout)
         connection.sendall(f'screendump "{resolved}"\n'.encode("utf-8"))
-        response = _read_monitor_prompt(connection, timeout)
-        return b"Wrote screenshot" in response and output_path.is_file() and output_path.stat().st_size > 12
+        _read_monitor_prompt(connection, timeout)
+        return _is_valid_ppm(output_path)
     except (OSError, TimeoutError):
-        return False
+        return _is_valid_ppm(output_path)
     finally:
         connection.close()
 
@@ -286,7 +321,9 @@ def run_qemu_case(
                 )
                 try:
                     first_capture_at = min(8.0, max(0.5, timeout_seconds * 0.08))
+                    bootloader_input_at = min(30.0, max(1.0, timeout_seconds * 0.20))
                     first_capture_done = False
+                    bootloader_input_sent = False
                     while True:
                         elapsed = time.monotonic() - started
                         serial_text = _read_text(serial_log)
@@ -302,6 +339,25 @@ def run_qemu_case(
                             if capture_screendump(monitor_socket, screenshot):
                                 screenshots.append(str(screenshot))
                             first_capture_done = True
+
+                        # Debian Live's default ISOLINUX timeout is zero. Confirm the
+                        # firmware-loaded boot menu with a virtual keyboard Enter key.
+                        # This still boots the ISO through firmware; no kernel shortcut.
+                        if elapsed >= bootloader_input_at and not bootloader_input_sent:
+                            screenshot = artifact_dir / f"{mode}-screen-before-boot-key.ppm"
+                            if capture_screendump(monitor_socket, screenshot):
+                                screenshots.append(str(screenshot))
+                            key_sent = send_monitor_command(monitor_socket, "sendkey ret 100")
+                            evidence = (
+                                f"elapsed_seconds={elapsed:.2f}\n"
+                                "command=sendkey ret 100\n"
+                                f"monitor_command_accepted={str(key_sent).lower()}\n"
+                                "purpose=confirm firmware-loaded Debian Live boot menu\n"
+                            )
+                            (artifact_dir / f"{mode}-bootloader-input.txt").write_text(
+                                evidence, encoding="utf-8"
+                            )
+                            bootloader_input_sent = True
 
                         if status == "PASS":
                             screenshot = artifact_dir / f"{mode}-screen-at-login.ppm"
