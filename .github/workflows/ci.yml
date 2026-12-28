@@ -39,5 +39,7 @@ jobs:
           dash -n scripts/qeltrion-audit
           dash -n scripts/qeltrion-identity
           dash -n scripts/qeltrion-time
+          dash -n scripts/qeltrion-battery
+          dash -n scripts/qeltrion-apps
           dash -n scripts/qeltrion-qemu-smoke
           dash -n build/live/auto/config
