@@ -143,7 +143,8 @@ Menu actions:
 - Installed desktop-entry inventory via `qeltrion-apps list`.
 - Clock and NTP status via `qeltrion-time status`.
 - System inventory via `qeltrion-audit`.
-- Running-process inventory via `qeltrion-processes list`.\n- CPU, memory, swap, disk, and uptime metrics via `qeltrion-resources status`.
+- Running-process inventory via `qeltrion-processes list`.
+- CPU, memory, swap, disk, and uptime metrics via `qeltrion-resources status`.
 
 The menu checks whether each utility is installed before invoking it, reports unavailable commands, and continues after a utility returns a non-zero status. It does not elevate privileges, install packages, change settings, or launch desktop applications. It is a text menu, not a graphical desktop shell.
 
