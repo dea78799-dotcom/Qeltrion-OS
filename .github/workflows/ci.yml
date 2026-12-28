@@ -37,4 +37,5 @@ jobs:
       - name: Validate POSIX shell syntax
         run: |
           dash -n scripts/qeltrion-audit
+          dash -n scripts/qeltrion-qemu-smoke
           dash -n build/live/auto/config
