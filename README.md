@@ -4,7 +4,7 @@
 
 Qeltrion OS is an experimental Debian-based Linux distribution focused on defensive cybersecurity, privacy-conscious computing, security education, and developer workflows.
 
-> **Project status: Experimental prototype.** The minimal Debian Live ISO has been built and booted in QEMU. The read-only Qeltrion audit utility has also been integrated into a rebuilt image and executed successfully as root. This is not yet a complete or supported Qeltrion release.
+> **Project status: Experimental prototype.** The minimal Debian Live ISO has been built and booted in QEMU. The read-only Qeltrion audit utility has also been integrated into a rebuilt image and executed successfully as root. A read-only `qeltrion-time` utility is being added for clock status and duration calculations; its inclusion in the next image is awaiting hosted build validation. This is not yet a complete or supported Qeltrion release.
 
 ## Project goals
 
