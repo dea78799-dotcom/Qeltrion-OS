@@ -1,6 +1,6 @@
 # Qeltrion OS — Initial Architecture
 
-**Status:** Proposed. Debian base decision 0001 is accepted for the first prototype; remaining decisions marked TBD require validation.
+**Status:** Debian base decision 0001 is accepted. The Qeltrion 0.1 prototype identity is implemented as a Live-build chroot hook; verification in a newly built ISO is pending.
 
 ## 1. Architecture strategy
 
@@ -24,6 +24,8 @@ Boot process, Linux kernel, core userspace, system services, storage, networking
 
 ### B. Qeltrion configuration
 Project-owned defaults, system configuration, branding, documentation, and small integration packages. Changes should be isolated and reversible where practical.
+
+The first identity layer sets `ID=qeltrion` and `ID_LIKE=debian`, identifies Debian 13 Trixie as the underlying base, and applies a Qeltrion hostname and console banner. The prototype release metadata is `0.1`; it is an experimental image label, not a claim of a stable release. A chroot hook replaces `/etc/os-release` while retaining Debian's upstream `/usr/lib/os-release` file.
 
 ### C. Defensive software collection
 A curated set of tools for system inspection, network visibility, vulnerability management, incident response, privacy, and authorized security education.
@@ -73,7 +75,7 @@ Do not create empty directories solely to make the tree look complete.
 | Decision | Current status | Evidence required |
 |---|---|---|
 | Debian base for first prototype | Debian 13 Trixie Stable; minimal Live image built and booted in QEMU | Reproducible build and boot evidence recorded |
-| Desktop environment | TBD | Resource use, accessibility, usability, maintenance |
+| Qeltrion identity | 0.1 prototype metadata and chroot hook implemented; new ISO verification pending | SquashFS identity checks and QEMU boot evidence |\n| Desktop environment | TBD | Resource use, accessibility, usability, maintenance |
 | Live image and installer scope | Minimal Live image first; installer TBD | Prototype and installation testing |
 | Default tool collection | TBD | Threat model, user needs, license and maintenance review |
 | Secure Boot support | TBD | Signing, key ownership, reproducible release process |
