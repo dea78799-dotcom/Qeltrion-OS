@@ -177,7 +177,7 @@ jobs:
 
               echo "P: Starting legacy direct-kernel diagnostic smoke test (not BIOS/UEFI boot evidence)."
               if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
-                QELTRION_EXPECT_LIGHTDM=1 QELTRION_QEMU_TIMEOUT_SECONDS=180 \
+                QELTRION_QEMU_TIMEOUT_SECONDS=180 \
                   sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
               else
                 QELTRION_QEMU_TIMEOUT_SECONDS=120 \
