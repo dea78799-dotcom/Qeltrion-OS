@@ -1,0 +1,101 @@
+#!/bin/sh
+set -eu
+
+POWER_SUPPLY_ROOT=${QELTRION_POWER_SUPPLY_ROOT:-/sys/class/power_supply}
+
+usage() {
+    printf 'Qeltrion Battery — read-only battery status\n'
+    printf 'Usage: qeltrion-battery [status|help]\n'
+}
+
+read_attribute() {
+    ATTRIBUTE_FILE=$1
+    if [ -r "$ATTRIBUTE_FILE" ]; then
+        cat "$ATTRIBUTE_FILE" 2>/dev/null || :
+    fi
+}
+
+show_status() {
+    FOUND_BATTERY=0
+    FOUND_EXTERNAL=0
+
+    printf 'Qeltrion Battery Status\n'
+
+    if [ -d "$POWER_SUPPLY_ROOT" ]; then
+        for SUPPLY in "$POWER_SUPPLY_ROOT"/*; do
+            [ -d "$SUPPLY" ] || continue
+            [ -r "$SUPPLY/type" ] || continue
+
+            SUPPLY_TYPE=$(read_attribute "$SUPPLY/type")
+            case "$SUPPLY_TYPE" in
+                Battery)
+                    FOUND_BATTERY=1
+                    BATTERY_NAME=${SUPPLY##*/}
+                    CAPACITY=$(read_attribute "$SUPPLY/capacity")
+                    BATTERY_STATUS=$(read_attribute "$SUPPLY/status")
+                    case "$CAPACITY" in
+                        ''|*[!0-9]*)
+                            CAPACITY=unknown
+                            ;;
+                        *)
+                            if [ "$CAPACITY" -gt 100 ]; then
+                                CAPACITY=unknown
+                            fi
+                            ;;
+                    esac
+                    [ -n "$BATTERY_STATUS" ] || BATTERY_STATUS=unknown
+                    if [ "$CAPACITY" = unknown ]; then
+                        printf 'Battery: %s\n' "$BATTERY_NAME"
+                        printf 'Charge: unknown\n'
+                    else
+                        printf 'Battery: %s\n' "$BATTERY_NAME"
+                        printf 'Charge: %s%%\n' "$CAPACITY"
+                    fi
+                    printf 'Status: %s\n' "$BATTERY_STATUS"
+                    ;;
+                Mains|USB|USB_C)
+                    ONLINE=$(read_attribute "$SUPPLY/online")
+                    case "$ONLINE" in
+                        1|yes|true) FOUND_EXTERNAL=1 ;;
+                    esac
+                    ;;
+            esac
+        done
+    fi
+
+    if [ "$FOUND_BATTERY" -eq 0 ]; then
+        printf 'Battery: not detected\n'
+    fi
+
+    if [ "$FOUND_EXTERNAL" -eq 1 ]; then
+        printf 'Power source: AC adapter connected\n'
+    elif [ "$FOUND_BATTERY" -eq 1 ]; then
+        printf 'Power source: battery\n'
+    else
+        printf 'Power source: unknown\n'
+    fi
+
+    printf 'Read-only: no system settings were changed.\n'
+}
+
+case "${1:-status}" in
+    status)
+        [ "$#" -le 1 ] || {
+            printf 'ERROR: status does not accept additional arguments.\n' >&2
+            exit 2
+        }
+        show_status
+        ;;
+    help|-h|--help)
+        [ "$#" -eq 1 ] || {
+            printf 'ERROR: help does not accept additional arguments.\n' >&2
+            exit 2
+        }
+        usage
+        ;;
+    *)
+        printf 'ERROR: Unknown command: %s\n' "$1" >&2
+        usage >&2
+        exit 2
+        ;;
+esac
