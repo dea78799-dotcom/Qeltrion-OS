@@ -67,7 +67,7 @@ class AuditScriptTests(unittest.TestCase):
             encoding="utf-8",
         )
         self.apt_config_mode = "secure"
-        for name in ("awk", "sed"):
+        for name in ("awk", "sed", "mktemp", "rm"):
             (self.bin / name).symlink_to(pathlib.Path("/usr/bin") / name)
         self._stub("date", 'printf "2026-12-28T00:00:00Z\n"')
         self._stub("uname", 'printf "Linux test 6.12.0 x86_64 GNU/Linux\n"')
