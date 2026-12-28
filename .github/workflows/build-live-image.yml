@@ -10,6 +10,7 @@ on:
       - ".github/workflows/build-live-image.yml"
       - "build/live/**"
       - "scripts/qeltrion-audit"
+      - "scripts/qeltrion-qemu-smoke"
   workflow_dispatch:
 
 permissions:
@@ -50,7 +51,8 @@ jobs:
                 debootstrap \
                 xorriso \
                 squashfs-tools \
-                ca-certificates
+                ca-certificates \
+                qemu-system-x86
 
               cd /workspace/build/live
               sh ./auto/config
@@ -67,6 +69,9 @@ jobs:
               unsquashfs -ll "$SQUASHFS" > /tmp/qeltrion-squashfs-files.txt
               grep -F "usr/local/bin/qeltrion-audit" /tmp/qeltrion-squashfs-files.txt \
                 > /artifacts/AUDIT-INTEGRATION.txt
+
+              QELTRION_QEMU_TIMEOUT_SECONDS=120 \
+                sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
 
               cp "$ISO" /artifacts/
               cp build.log /artifacts/
