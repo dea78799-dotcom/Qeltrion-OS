@@ -12,6 +12,7 @@ This directory contains the experimental Debian Live build configuration.
 - Booted to a live-user console in QEMU
 - Read-only Qeltrion audit utility included in the rebuilt Live filesystem and executed successfully as root in QEMU
 - Qeltrion 0.1 identity hook and ISO metadata are staged in the current identity branch; rebuilt-image verification is pending
+- Read-only `qeltrion-time` command for local/UTC clock status and elapsed-time calculations
 
 This is a build prototype, not a supported Qeltrion release.
 
@@ -80,7 +81,7 @@ A successful `SUMMARY: PASS` means the available collectors completed without wa
 
 The workflow at `.github/workflows/ci.yml` runs automatically for pull requests and pushes to the main branch; it can also be started manually with `workflow_dispatch`. It runs the unit tests on Python 3.11, 3.12, and 3.13, and validates all project shell scripts and the Live-build configuration with `dash -n`.
 
-The source CI workflow does not build the ISO. A separate workflow, `.github/workflows/build-live-image.yml`, builds inside a Debian Trixie container, checks that `qeltrion-audit` and the Qeltrion identity are present in the generated SquashFS filesystem, boots the kernel/initramfs in headless QEMU, and uploads the ISO, checksum, package inventory, build log, boot log, and metadata. The earlier hosted build [52196474743](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52196474743) reached a serial login prompt; the current identity-branch build is being validated separately. The direct-kernel test bypasses BIOS/UEFI and the ISO bootloader menu.
+The source CI workflow does not build the ISO. A separate workflow, `.github/workflows/build-live-image.yml`, builds inside a Debian Trixie container, checks that `qeltrion-audit`, `qeltrion-time`, and the Qeltrion identity are present in the generated SquashFS filesystem, boots the kernel/initramfs in headless QEMU, and uploads the ISO, checksum, package inventory, build log, boot log, and metadata. The earlier hosted build [52196474743](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52196474743) reached a serial login prompt; the current identity-branch build is being validated separately. The direct-kernel test bypasses BIOS/UEFI and the ISO bootloader menu.
 
 ## Current validation status
 
@@ -91,9 +92,10 @@ The source CI workflow does not build the ISO. A separate workflow, `.github/wor
 - [x] Original ISO booted in QEMU to a usable live-user text console.
 - [x] Read-only audit utility and fixture tests added.
 - [x] Qeltrion 0.1 identity hook and ISO metadata staging added; hosted SquashFS verification pending.
+- [x] `qeltrion-time` source, duration calculator, fixture tests, and Live image staging added; hosted image verification pending.
 - [x] `auto/config` stages the audit into the Live filesystem.
-- [x] All 19 unit tests passed in GitHub Actions on Python 3.11, 3.12, and 3.13; the current suite includes audit, build-config, identity, and QEMU-helper fixtures.
-- [x] GitHub Actions run [52204530599](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52204530599) passed on Python 3.11, 3.12, and 3.13; four POSIX shell syntax checks passed.
+- [ ] All 27 unit tests pass on Python 3.11, 3.12, and 3.13; this count is the target for the current time-utility branch and must be updated after CI completes.
+- [x] Previous identity-only CI run [52204923685](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52204923685) passed on Python 3.11, 3.12, and 3.13; current time-utility CI verification is pending.
 - [x] Rebuilt ISO containing the audit utility booted in QEMU.
 - [x] Audit utility executed inside the rebuilt Live image as root and reported `SUMMARY: PASS`.
 - [x] First GitHub-hosted ISO artifact created; SHA-256 verification succeeded.
