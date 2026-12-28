@@ -1,4 +1,7 @@
+import os
 import pathlib
+import subprocess
+import tempfile
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -9,6 +12,73 @@ LIVE_CONFIG = ROOT / "build/live/auto/config"
 
 
 class BootValidationContractTests(unittest.TestCase):
+    def _run_fake_qemu(self, mode, ready=True, timeout="5", uefi=False):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = pathlib.Path(temporary)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            qemu = fake_bin / "qemu-system-x86_64"
+            qemu.write_text(
+                "#!/bin/sh\n"
+                "serial=\n"
+                "while [ \"$#\" -gt 0 ]; do\n"
+                "  if [ \"$1\" = \"-serial\" ]; then serial=\${2#file:}; shift 2; else shift; fi\n"
+                "done\n"
+                "if [ \"$QELTRION_FAKE_READY\" = \"1\" ]; then printf 'Started Serial Getty on ttyS0\\n' > \"$serial\"; fi\n"
+                "exec sleep 30\n",
+                encoding="utf-8",
+            )
+            qemu.chmod(0o755)
+            iso = root / "live.iso"
+            iso.write_bytes(b"fake ISO fixture")
+            evidence = root / "evidence"
+            env = os.environ.copy()
+            env.update({
+                "PATH": f"{fake_bin}:/usr/bin:/bin",
+                "QELTRION_FAKE_READY": "1" if ready else "0",
+                "QELTRION_BOOT_TIMEOUT_SECONDS": timeout,
+            })
+            if uefi:
+                code = root / "OVMF_CODE.fd"
+                variables = root / "OVMF_VARS.fd"
+                code.write_bytes(b"OVMF CODE fixture")
+                variables.write_bytes(b"OVMF VARS fixture")
+                env["QELTRION_OVMF_CODE"] = str(code)
+                env["QELTRION_OVMF_VARS"] = str(variables)
+            result = subprocess.run(
+                ["sh", str(RUNNER), mode, str(iso), str(evidence)],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=10,
+            )
+            return result, evidence
+
+    def test_bios_runner_records_pass_only_after_guest_serial_readiness(self):
+        result, evidence = self._run_fake_qemu("bios")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("status=PASS", (evidence / "result.txt").read_text())
+        command = (evidence / "qemu-command.txt").read_text()
+        self.assertIn("-cdrom", command)
+        self.assertIn("-boot", command)
+        self.assertNotIn("-kernel", command)
+        self.assertNotIn("-initrd", command)
+
+    def test_bios_runner_records_failure_when_guest_never_becomes_ready(self):
+        result, evidence = self._run_fake_qemu("bios", ready=False, timeout="1")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("status=FAIL", (evidence / "result.txt").read_text())
+
+    def test_uefi_runner_copies_vars_and_records_guest_readiness(self):
+        result, evidence = self._run_fake_qemu("uefi", uefi=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("status=PASS", (evidence / "result.txt").read_text())
+        self.assertEqual((evidence / "OVMF_VARS.fd").read_bytes(), b"OVMF VARS fixture")
+        command = (evidence / "qemu-command.txt").read_text()
+        self.assertIn("if=pflash,format=raw,readonly=on", command)
+        self.assertIn("if=pflash,format=raw,file=", command)
+        self.assertNotIn("-kernel", command)
+        self.assertNotIn("-initrd", command)
     def test_bios_mode_boots_the_iso_through_firmware(self):
         source = RUNNER.read_text()
         self.assertIn('-machine pc,accel=tcg -cdrom "$ISO" -boot order=d', source)
