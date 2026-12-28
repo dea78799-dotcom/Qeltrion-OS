@@ -107,7 +107,7 @@ install -D -m 0755 "$PROCESS_SOURCE" "$PROCESS_DEST"
 install -D -m 0755 "$RESOURCE_SOURCE" "$RESOURCE_DEST"
 if [ "$DESKTOP_VARIANT" = "1" ]; then
     install -D -m 0644 "$DESKTOP_LIST_SOURCE" "$DESKTOP_LIST_DEST"
-    printf 'P: Enabled optional Qeltrion graphical desktop package set.\\n'
+    printf 'P: Enabled optional Qeltrion graphical desktop package set.\n'
 else
     rm -f "$DESKTOP_LIST_DEST"
 fi
