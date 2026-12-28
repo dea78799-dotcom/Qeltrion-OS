@@ -257,5 +257,17 @@ class LiveBuildConfigTests(unittest.TestCase):
                 source.chmod(0o755)
 
 
+    def test_failed_build_still_uploads_diagnostic_artifacts(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        upload_step = workflow.split("      - name: Upload ISO and build evidence", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("if: always()", upload_step)
+        self.assertIn("if-no-files-found: warn", upload_step)
+
+    def test_live_build_log_is_streamed_to_artifacts_before_qemu_validation(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        self.assertIn("lb build 2>&1 | tee build.log | tee /artifacts/build.log", workflow)
+        self.assertLess(workflow.index("tee /artifacts/build.log"), workflow.index("Starting QEMU Live boot smoke test"))
+
+
 if __name__ == "__main__":
     unittest.main()
