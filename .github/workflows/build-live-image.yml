@@ -200,18 +200,33 @@ jobs:
                 cat /artifacts/ISSUE.txt
               } > /artifacts/IDENTITY-INTEGRATION.txt
 
+              BOOT_VALIDATION_FAILED=0
               echo "P: Validating the ISO through legacy BIOS firmware."
-              QELTRION_BOOT_TIMEOUT_SECONDS=180 \
-                sh /workspace/scripts/qeltrion-boot-validation bios "$PWD/$ISO" /artifacts/boot-bios
+              if ! QELTRION_BOOT_TIMEOUT_SECONDS=180 \
+                sh /workspace/scripts/qeltrion-boot-validation bios "$PWD/$ISO" /artifacts/boot-bios; then
+                echo "ERROR: BIOS firmware validation failed; continuing to UEFI validation." >&2
+                BOOT_VALIDATION_FAILED=1
+              fi
 
               echo "P: Validating the ISO through UEFI firmware (OVMF)."
-              QELTRION_BOOT_TIMEOUT_SECONDS=180 \
-                sh /workspace/scripts/qeltrion-boot-validation uefi "$PWD/$ISO" /artifacts/boot-uefi
+              if ! QELTRION_BOOT_TIMEOUT_SECONDS=180 \
+                sh /workspace/scripts/qeltrion-boot-validation uefi "$PWD/$ISO" /artifacts/boot-uefi; then
+                echo "ERROR: UEFI firmware validation failed." >&2
+                BOOT_VALIDATION_FAILED=1
+              fi
 
               if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
                 echo "P: Validating the X.Org/Xfce desktop session and capturing QEMU screenshots."
-                QELTRION_BOOT_TIMEOUT_SECONDS=240 \
-                  sh /workspace/scripts/qeltrion-boot-validation desktop "$PWD/$ISO" /artifacts/desktop
+                if ! QELTRION_BOOT_TIMEOUT_SECONDS=240 \
+                  sh /workspace/scripts/qeltrion-boot-validation desktop "$PWD/$ISO" /artifacts/desktop; then
+                  echo "ERROR: Desktop session validation failed." >&2
+                  BOOT_VALIDATION_FAILED=1
+                fi
+              fi
+
+              if test "$BOOT_VALIDATION_FAILED" = "1"; then
+                echo "ERROR: One or more Qeltrion boot validations failed; see retained evidence." >&2
+                exit 1
               fi
 
               echo "P: Qeltrion firmware boot validation completed."
