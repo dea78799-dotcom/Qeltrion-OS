@@ -43,7 +43,7 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 - [x] Run the initial audit against the actual QEMU Live image as root; the initial collectors completed with `SUMMARY: PASS`.
 - [x] Inspect effective global APT policy and active `deb`/ `deb-src` and deb822 source options for known authentication-bypass overrides.
 - [x] Add fixture coverage for safe/insecure APT configuration, source overrides, and credential non-disclosure.
-- [ ] Verify the expanded 27-test suite, including time status and elapsed-time calculations, on Python 3.11, 3.12, and 3.13 in GitHub Actions.
+- [ ] Verify the expanded 27-test suite, including time status, elapsed-time calculations, and system information, on Python 3.11, 3.12, and 3.13 in GitHub Actions.
 - [ ] Rebuild the branded image, verify the Qeltrion identity and `qeltrion-time` utility inside SquashFS, and repeat the QEMU boot test.
 - [ ] Archive a complete audit report from the current APT-aware image and assess package, service, account, and source findings.
 - [ ] Extend the read-only Audit gradually: verify the official Debian repository allowlist, `Signed-By` keyring presence, and package-source evidence. Keep key trust and package provenance claims conservative until independently verified.
@@ -96,7 +96,7 @@ Reliability, security evidence, and maintainability take priority over adding mo
 ### Current command-line system utilities
 
 - [x] Add qeltrion-battery to report battery state and external power using Linux power-supply sysfs.
-- [x] Add qeltrion-apps to list visible installed desktop application entries without launching them.\n- [x] Add qeltrion-control as a terminal menu for Battery, Applications, Time, and read-only Audit utilities.
+- [x] Add qeltrion-apps to list visible installed desktop application entries without launching them.\n- [x] Add qeltrion-control as a terminal menu for Battery, Applications, Time, System Information, and read-only Audit utilities.\n- [x] Add qeltrion-info to report OS identity, kernel, architecture, uptime, memory, and root filesystem capacity.
 - [ ] Confirm all 44 unit tests on Python 3.11, 3.12, and 3.13.
-- [ ] Verify Battery, Applications, and Control Center inside the generated SquashFS and repeat the QEMU boot test.
+- [ ] Verify Battery, Applications, Control Center, and System Information inside the generated SquashFS and repeat the QEMU boot test.
 - [ ] Choose and implement a desktop environment and graphical application launcher; this is separate from the text-mode inventory command.
