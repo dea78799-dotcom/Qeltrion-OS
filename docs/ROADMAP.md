@@ -42,7 +42,8 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 - [x] Add a read-only system inventory tool with fixture-based tests.
 - [x] Run the initial audit against the actual QEMU Live image as root; the initial collectors completed with `SUMMARY: PASS`.
 - [x] Inspect effective global APT policy and active `deb`/ `deb-src` and deb822 source options for known authentication-bypass overrides.
-- [x] Add fixture coverage for safe/insecure APT configuration, source overrides, and credential non-disclosure; 19 tests pass on Python 3.11, 3.12, and 3.13 in GitHub Actions.
+- [x] Add fixture coverage for safe/insecure APT configuration, source overrides, and credential non-disclosure.
+- [ ] Verify the expanded 27-test suite, including time status and elapsed-time calculations, on Python 3.11, 3.12, and 3.13 in GitHub Actions.
 - [ ] Rebuild the branded image, verify the Qeltrion identity and `qeltrion-time` utility inside SquashFS, and repeat the QEMU boot test.
 - [ ] Archive a complete audit report from the current APT-aware image and assess package, service, account, and source findings.
 - [ ] Extend the read-only Audit gradually: verify the official Debian repository allowlist, `Signed-By` keyring presence, and package-source evidence. Keep key trust and package provenance claims conservative until independently verified.
