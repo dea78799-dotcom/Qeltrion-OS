@@ -293,7 +293,8 @@ class LiveBuildConfigTests(unittest.TestCase):
     def test_live_build_log_is_streamed_to_artifacts_before_qemu_validation(self):
         workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
         self.assertIn("lb build 2>&1 | tee build.log | tee /artifacts/build.log", workflow)
-        self.assertLess(workflow.index("tee /artifacts/build.log"), workflow.index("Starting QEMU Live boot smoke test"))
+        self.assertLess(workflow.index("tee /artifacts/build.log"), workflow.index("Starting legacy direct-kernel diagnostic smoke test"))
+        self.assertLess(workflow.index("tee /artifacts/build.log"), workflow.index("Running BIOS and UEFI optical-media boot validation"))
 
 
 if __name__ == "__main__":
