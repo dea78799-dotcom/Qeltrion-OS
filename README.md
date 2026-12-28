@@ -1,39 +1,47 @@
 # Qeltrion OS
 
-**A Secure Computing Platform**
+**An Independent Microkernel Operating System**
 
-Qeltrion OS is a planned Debian-based Linux distribution focused on defensive cybersecurity, privacy-conscious computing, security education, and developer workflows.
+Qeltrion OS is an independently developed operating system project. Its long-term design is based on a small custom microkernel, explicit memory and process isolation, capability-oriented access control, and modular system services.
 
-> **Project status: Planning / pre-alpha.** This repository currently contains project documentation and an initial Live image build configuration. There is no bootable Qeltrion image or supported release yet.
+> **Project status: Early development.** The architecture direction is documented, and a temporary Debian Live development environment has been built and booted in QEMU. A Qeltrion-owned ARM64 kernel ELF has not yet been produced. There is no supported release.
 
 ## Project goals
 
-- Build on mature upstream Linux and Debian components.
-- Provide a maintainable environment for defensive security and authorized learning.
-- Prefer secure defaults, reliable updates, clear documentation, and reproducible builds.
-- Measure quality through tests and published evidence, not feature-count claims.
+- Develop and maintain Qeltrion's own kernel and system interfaces.
+- Build a modular operating system with clear boundaries between the microkernel, drivers, system services, and applications.
+- Treat memory safety, isolation, least privilege, and testability as core engineering requirements.
+- Provide a useful platform for operating-system learning, development, privacy-conscious computing, and defensive system work.
+- Measure progress through tests, QEMU boot evidence, and documented limitations.
 
-Qeltrion does not currently claim to be equivalent or superior to Kali Linux. The long-term goal is to develop a useful product with a clear, measurable reason to exist.
+Qeltrion is not intended to be a Debian-based distribution as its final product. Debian is retained temporarily as a build, development, and inspection environment.
 
-## First prototype target
+## First implementation target
 
-The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)** and a minimal Live image tested in QEMU. The base selection is documented in [ADR 0001](docs/decisions/0001-debian-base.md). The image has not yet been built or boot-tested.
+The first kernel target is **AArch64 (ARM64) in QEMU's `virt` machine**. Initial work will focus on a cross-built kernel ELF and a serial-console boot marker. Real phones and other physical devices are out of scope until the virtual platform, memory model, exception handling, and scheduler have stable tests.
 
-The desktop environment, installer scope, and initial software collection remain subject to review.
+The initial implementation uses C11 for kernel subsystems and AArch64 assembly only for architecture-specific entry and context operations. Other CPU architectures and Rust integration can be evaluated later.
+
+## Development environment and Audit
+
+The existing Debian 13 Live build is a temporary development/test harness, not the Qeltrion kernel or final operating-system image.
+
+The read-only `qeltrion-audit` workstream is retained. Its current Linux inventory and APT checks remain useful for inspecting the Debian development environment. As the microkernel gains stable diagnostic interfaces, Audit can gradually gain a Qeltrion-native read-only client. It will not be abandoned or placed in the privileged kernel merely to make it appear integrated.
 
 ## Documentation
 
 - [Vision](docs/VISION.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
-- [Debian base decision](docs/decisions/0001-debian-base.md)
-- [First Live image build guide](build/live/README.md)
+- [ADR 0001: Debian development environment](docs/decisions/0001-debian-base.md)
+- [ADR 0002: Custom microkernel direction](docs/decisions/0002-custom-microkernel.md)
+- [Temporary Debian Live build guide](build/live/README.md)
 - [Security policy](SECURITY.md)
 
-## Responsible use
+## Responsible development
 
-Use security tools only on systems and networks you own or are explicitly authorized to assess. Qeltrion is experimental and must not be treated as a production security boundary.
+Early kernel work will be tested in QEMU and host-side test programs. Do not flash experimental kernel images or firmware to a primary phone. Qeltrion is experimental and must not be treated as a production security boundary.
 
 ## Contributing
 
-Changes should be small, reviewable, documented, and tested. Do not commit credentials, private keys, or personal data. See the project documentation before proposing implementation work.
+Changes should be small, reviewable, documented, and tested. Do not commit credentials, private keys, or personal data. Kernel changes require relevant unit tests and QEMU evidence before a milestone is marked complete.
