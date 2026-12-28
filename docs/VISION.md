@@ -1,50 +1,55 @@
 # Qeltrion OS — Vision
 
-**Working tagline:** A Secure Computing Platform
+**Working tagline:** An Independent Microkernel Operating System
 
-**Project status:** Planning / pre-alpha. There is no bootable Qeltrion release yet.
+**Project status:** Early development. The custom microkernel direction is documented; the first Qeltrion kernel ELF has not yet been produced.
 
 ## Mission
 
-Qeltrion OS is planned as a Linux distribution focused on defensive cybersecurity, privacy-conscious computing, security education, and developer workflows.
+Qeltrion OS is an independently developed operating system built around a small custom microkernel. The project aims to provide a modular, testable platform with explicit boundaries between privileged kernel code, drivers, system services, and native applications.
 
-The project should make these activities more coherent and approachable without trading away system reliability, transparency, or maintainability.
+Security, privacy, reliability, and understandable system behavior are design goals. They must be supported by implementation and test evidence rather than slogans.
 
 ## Intended users
 
-- Students and learners studying operating systems and defensive security.
-- System administrators and defenders working on systems they are authorized to manage.
-- Security researchers conducting permitted assessments.
-- Developers who need a dependable Linux environment.
+- Students learning operating-system architecture and low-level programming.
+- Developers interested in kernels, memory management, scheduling, IPC, and system services.
+- System administrators and defenders who value transparent, testable system behavior.
+- Future users of an independent computing platform, once a stable native user environment exists.
 
 ## Product principles
 
-1. **Security by design:** Prefer least privilege, secure defaults, timely updates, and clear trust boundaries.
-2. **Upstream first:** Reuse mature upstream components instead of maintaining unnecessary forks.
-3. **Reproducibility:** Document how images and packages are built; automate checks where practical.
-4. **Transparency:** Publish component sources, licenses, known limitations, and release evidence.
-5. **Usability:** Make installation, updates, and common workflows understandable.
-6. **Evidence over claims:** Do not claim that Qeltrion is secure, faster, or better than another distribution without measurable evidence.
+1. **Small privileged core:** Keep kernel-resident functionality limited to what requires privilege.
+2. **Isolation by design:** Separate address spaces, IPC, capabilities, and least privilege are foundational.
+3. **Modular architecture:** Define stable interfaces between kernel, drivers, services, and applications.
+4. **Test-first engineering:** Exercise pure logic on the host and validate boot-critical behavior in QEMU.
+5. **Transparency:** Publish source, build instructions, component provenance, limitations, and evidence.
+6. **Evidence over claims:** Do not claim stability, security, performance, or hardware compatibility without reproducible tests.
+7. **Incremental progress:** Complete and verify one subsystem before adding another.
 
 ## Initial product direction
 
-The first implementation should be a Debian-based Linux distribution assembled from established upstream components. The exact Debian release, desktop environment, and tool selection remain architecture decisions to validate before implementation.
+The final product is a Qeltrion-owned microkernel OS, not a Debian-based Linux distribution. The first implementation target is AArch64 in QEMU. Physical devices, additional architectures, Android compatibility, networking, and a graphical environment are later decisions gated by core kernel progress.
 
-The first supported development target is expected to be **x86_64 in QEMU**. Broader hardware support is out of scope until it can be tested.
+A Debian 13 Live environment is retained temporarily to build, inspect, and test development artifacts. It is infrastructure for the project, not the final system kernel or userspace.
 
-## Non-goals for the initial release
+## Audit commitment
 
-- Writing a new kernel or replacing the Linux kernel.
-- Building a new package manager.
-- Supporting every computer architecture or device.
-- Claiming to outperform Kali Linux across all use cases.
-- Shipping unreviewed tools, exploit collections, or unsafe defaults.
-- Promising anonymity, perfect security, or immunity from compromise.
+The existing read-only Audit tool remains part of the project. Initially it continues to inspect the Debian development/test environment and its APT configuration. As Qeltrion gains stable diagnostic interfaces, Audit can gradually gain a native read-only client. The Audit tool is not being abandoned, and it will not be inserted into privileged kernel code without a clear security and architecture need.
+
+## Non-goals for the first kernel milestone
+
+- A desktop or polished mobile interface.
+- Physical phone installation or firmware flashing.
+- Support for multiple CPU architectures simultaneously.
+- Android application compatibility.
+- A package manager, networking stack, or full filesystem before the kernel foundation exists.
+- Claims of production security or general-purpose usability before the relevant subsystems are implemented and tested.
 
 ## How success will be measured
 
-The project will prioritize a repeatable build, a bootable and maintainable image, reliable updates, documented security choices, useful defensive workflows, and passing automated tests. User feedback and independently reproducible results will matter more than feature count.
+Early success means a reproducible ARM64 kernel ELF, a deterministic QEMU boot, tested memory and exception foundations, and a disciplined path to scheduling and isolation. Later success requires stable interfaces, native services and applications, documented hardware support, and sustained maintenance.
 
 ## Long-term ambition
 
-Qeltrion may grow into a mature security-focused computing platform. That ambition is conditional on sustained maintenance, a clear user need, trustworthy releases, and a healthy contributor community. It is not a claim about the current project.
+Qeltrion may grow into a useful independent computing platform. This depends on sustained technical progress, careful security engineering, maintainable architecture, and evidence that the operating system works reliably. It is not a claim about the current prototype.
