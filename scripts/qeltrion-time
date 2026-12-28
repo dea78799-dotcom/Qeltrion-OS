@@ -1,0 +1,110 @@
+#!/bin/sh
+set -eu
+
+usage() {
+    cat <<'EOF'
+Qeltrion Time — read-only clock status and duration calculator
+
+Usage:
+  qeltrion-time status
+  qeltrion-time diff START END
+  qeltrion-time help
+
+Use quoted timestamps. ISO 8601 timestamps with an explicit UTC offset are
+recommended, for example:
+  qeltrion-time diff "2026-12-28T08:00:00+07:00" "2026-12-28T09:30:00+07:00"
+
+This utility reads time information only. It never changes the system clock
+or enables/disables time synchronization.
+EOF
+}
+
+fail() {
+    printf 'ERROR: %s\n' "$1" >&2
+    exit 2
+}
+
+show_status() {
+    command -v date >/dev/null 2>&1 || fail 'date is unavailable; system time cannot be read.'
+
+    LOCAL_TIME=$(date '+%Y-%m-%d %H:%M:%S %Z %z') ||
+        fail 'could not read local system time.'
+    UTC_TIME=$(date -u '+%Y-%m-%d %H:%M:%S UTC') ||
+        fail 'could not read UTC system time.'
+    UNIX_TIMESTAMP=$(date '+%s') ||
+        fail 'could not read the Unix timestamp.'
+
+    printf 'Qeltrion System Time\n'
+    printf 'Local time: %s\n' "$LOCAL_TIME"
+    printf 'UTC time: %s\n' "$UTC_TIME"
+    printf 'Unix timestamp: %s\n' "$UNIX_TIMESTAMP"
+
+    if command -v timedatectl >/dev/null 2>&1; then
+        SYNC_OUTPUT=$(timedatectl show --property=NTPSynchronized 2>/dev/null) || SYNC_OUTPUT=
+        SYNC_VALUE=${SYNC_OUTPUT#*=}
+        case "$SYNC_VALUE" in
+            yes|true|1)
+                printf 'NTP synchronization: synchronized\n'
+                ;;
+            no|false|0)
+                printf 'NTP synchronization: not synchronized\n'
+                ;;
+            *)
+                printf 'NTP synchronization: unknown\n'
+                ;;
+        esac
+    else
+        printf 'NTP synchronization: unknown (timedatectl unavailable)\n'
+    fi
+}
+
+show_difference() {
+    [ "$#" -eq 2 ] || fail 'diff requires exactly two timestamps.'
+
+    command -v date >/dev/null 2>&1 || fail 'date is unavailable; timestamps cannot be parsed.'
+
+    START_EPOCH=$(date -d "$1" '+%s' 2>/dev/null) ||
+        fail "could not parse start timestamp: $1"
+    END_EPOCH=$(date -d "$2" '+%s' 2>/dev/null) ||
+        fail "could not parse end timestamp: $2"
+
+    case "$START_EPOCH:$END_EPOCH" in
+        *[!0-9:-]*|:*|*:) fail 'date returned an invalid Unix timestamp.' ;;
+    esac
+
+    DIFFERENCE=$((END_EPOCH - START_EPOCH))
+    SIGN=
+    ABSOLUTE_DIFFERENCE=$DIFFERENCE
+    if [ "$ABSOLUTE_DIFFERENCE" -lt 0 ]; then
+        SIGN=-
+        ABSOLUTE_DIFFERENCE=$((-ABSOLUTE_DIFFERENCE))
+    fi
+
+    HOURS=$((ABSOLUTE_DIFFERENCE / 3600))
+    MINUTES=$(((ABSOLUTE_DIFFERENCE % 3600) / 60))
+    SECONDS=$((ABSOLUTE_DIFFERENCE % 60))
+
+    printf 'Start: %s\n' "$1"
+    printf 'End: %s\n' "$2"
+    printf 'Difference: %s%02d:%02d:%02d\n' "$SIGN" "$HOURS" "$MINUTES" "$SECONDS"
+    printf 'Total seconds: %s%s\n' "$SIGN" "$ABSOLUTE_DIFFERENCE"
+}
+
+case "${1:-status}" in
+    status)
+        [ "$#" -le 1 ] || fail 'status does not accept additional arguments.'
+        show_status
+        ;;
+    diff)
+        shift
+        show_difference "$@"
+        ;;
+    help|-h|--help)
+        [ "$#" -eq 1 ] || fail 'help does not accept additional arguments.'
+        usage
+        ;;
+    *)
+        usage >&2
+        exit 2
+        ;;
+esac
