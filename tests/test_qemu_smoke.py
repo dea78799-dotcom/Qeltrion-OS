@@ -37,22 +37,22 @@ class QemuBootSmokeTests(unittest.TestCase):
         )
 
     def test_passes_when_exact_boot_marker_is_seen_before_timeout(self):
-        self.write_qemu('printf "%s\\n" "QELTRION_BOOT_OK"\nsleep 5')
+        self.write_qemu('printf "%s\\n" "QELTRION_BOOT_OK"\nexec sleep 5')
         result = self.run_smoke()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("PASS: Qeltrion ARM64 boot marker observed", result.stdout)
 
     def test_fails_when_qemu_never_emits_boot_marker(self):
-        self.write_qemu('printf "%s\\n" "Qeltrion kernel started"\nsleep 5')
+        self.write_qemu('printf "%s\\n" "Qeltrion kernel started"\nexec sleep 5')
         result = self.run_smoke()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("did not reach QELTRION_BOOT_OK", result.stderr)
+        self.assertIn("without reaching QELTRION_BOOT_OK", result.stderr)
 
     def test_rejects_marker_that_is_only_a_substring(self):
-        self.write_qemu('printf "%s\\n" "NOT_QELTRION_BOOT_OK"\nsleep 5')
+        self.write_qemu('printf "%s\\n" "NOT_QELTRION_BOOT_OK"\nexec sleep 5')
         result = self.run_smoke()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("did not reach QELTRION_BOOT_OK", result.stderr)
+        self.assertIn("without reaching QELTRION_BOOT_OK", result.stderr)
 
     def test_rejects_missing_kernel_before_starting_qemu(self):
         marker = self.tmp / "qemu-was-started"
