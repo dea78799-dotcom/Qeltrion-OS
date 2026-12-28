@@ -17,6 +17,10 @@ fail() {
     printf 'FAIL: %s\n' "$1" >&2
     if [ -n "$LOG" ] && [ -f "$LOG" ]; then
         tail -n 60 "$LOG" >&2 || true
+        if [ "$EXPECT_LIGHTDM" = "1" ]; then
+            printf '\nLightDM/Xorg diagnostic lines:\n' >&2
+            grep -Ei 'lightdm|Xorg|X server|greeter|seat0|drm|failed|error|display-manager' "$LOG" | tail -n 80 >&2 || true
+        fi
     fi
     exit 1
 }
@@ -76,14 +80,20 @@ xorriso -osirrox on -indev "$ISO" \
 [ -s "$WORK_DIR/vmlinuz" ] || fail "Extracted kernel is missing or empty."
 [ -s "$WORK_DIR/initrd.img" ] || fail "Extracted initrd is missing or empty."
 
+KERNEL_APPEND="boot=live components console=ttyS0,115200n8 systemd.show_status=1"
+if [ "$EXPECT_LIGHTDM" = "1" ]; then
+    KERNEL_APPEND="$KERNEL_APPEND systemd.journald.forward_to_console=1"
+fi
+
 qemu-system-x86_64 \
     -accel tcg \
     -m 2048 \
     -smp 2 \
     -kernel "$WORK_DIR/vmlinuz" \
     -initrd "$WORK_DIR/initrd.img" \
-    -append "boot=live components console=ttyS0,115200n8 systemd.show_status=1" \
+    -append "$KERNEL_APPEND" \
     -drive "file=$ISO,media=cdrom,readonly=on,if=ide" \
+    -vga std \
     -display none \
     -serial stdio \
     -monitor none \
