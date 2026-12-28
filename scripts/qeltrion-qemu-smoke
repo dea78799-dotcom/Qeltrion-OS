@@ -37,6 +37,8 @@ cleanup() {
     fi
 }
 
+trap cleanup EXIT
+
 [ "$#" -eq 2 ] || { usage; exit 2; }
 [ -s "$ISO" ] || { usage; fail "ISO file is missing or empty: $ISO"; }
 case "$BOOT_TIMEOUT" in

@@ -67,7 +67,7 @@ class QemuSmokeTests(unittest.TestCase):
     def test_passes_after_serial_getty_marker_is_seen(self):
         self._write_qemu(
             "printf '%s\\n' 'systemd[1]: Started Serial Getty on ttyS0.'\n"
-            "sleep 5"
+            "exec sleep 5"
         )
         result = self._run()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -78,7 +78,7 @@ class QemuSmokeTests(unittest.TestCase):
     def test_desktop_mode_does_not_pass_on_console_getty_alone(self):
         self._write_qemu(
             "printf '%s\\n' 'systemd[1]: Started Serial Getty on ttyS0.'\n"
-            "sleep 5"
+            "exec sleep 5"
         )
         result = self._run(expect_lightdm=True)
         self.assertNotEqual(result.returncode, 0)
@@ -87,7 +87,7 @@ class QemuSmokeTests(unittest.TestCase):
     def test_desktop_mode_passes_when_lightdm_service_starts(self):
         self._write_qemu(
             "printf '%s\\n' 'systemd[1]: Started Light Display Manager.'\n"
-            "sleep 5"
+            "exec sleep 5"
         )
         result = self._run(expect_lightdm=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -97,7 +97,7 @@ class QemuSmokeTests(unittest.TestCase):
         self._write_qemu(
             "printf '%s\\n' \"$@\" > \"$QEMU_ARGS_FILE\"\n"
             "printf '%s\\n' 'systemd[1]: Started Light Display Manager.'\n"
-            "sleep 5"
+            "exec sleep 5"
         )
         result = self._run(expect_lightdm=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

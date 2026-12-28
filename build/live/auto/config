@@ -84,6 +84,17 @@ case "$DESKTOP_VARIANT" in
         ;;
 esac
 
+case "${QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE:-0}" in
+    0) ;;
+    1)
+        set -- --bootappend-live "boot=live components console=ttyS0,115200n8 systemd.show_status=1 systemd.journald.forward_to_console=1" "$@"
+        ;;
+    *)
+        printf 'ERROR: QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE must be 0 or 1.\n' >&2
+        exit 2
+        ;;
+esac
+
 lb config noauto \
     --mode debian \
     --distribution trixie \

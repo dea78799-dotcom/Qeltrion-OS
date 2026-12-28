@@ -4,7 +4,7 @@
 
 Qeltrion OS is an experimental Debian-based Linux distribution focused on defensive cybersecurity, privacy-conscious computing, security education, and developer workflows.
 
-> **Project status: Experimental prototype.** The Debian 13 Trixie amd64 Console Live ISO has been built and booted in QEMU. Qeltrion's read-only Audit and system utilities are integrated into the Console image. An opt-in Xfce/X.Org/LightDM Desktop image was built successfully in [run 52214662275](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52214662275), with its desktop packages verified in SquashFS. The updated manual build workflow now adds a LightDM startup check; that specific Desktop check still needs to be run. Source CI [52217797012](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52217797012) passed 76 tests on Python 3.11, 3.12, and 3.13. Graphical login and the Xfce session are not yet visually verified. This is not a complete or supported Qeltrion release.
+> **Project status: Experimental prototype.** The Debian 13 Trixie amd64 Console Live ISO has been built. The optional Xfce/X.Org/LightDM Desktop image was built and its desktop packages were verified in GitHub Actions [run #74](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52295102031) on 2026-12-28. That run's existing direct-kernel diagnostic reached the LightDM service-start marker; it did **not** validate BIOS/UEFI optical boot, a visible greeter, or a working Xfce session. Run #78 exposed an interactive boot-menu wait: the ISO contains BIOS and UEFI El Torito entries, but the firmware-launched Debian Live menu waits for keyboard input. The validator now records this behavior and sends an explicit boot-menu Enter key before waiting for the serial login marker; a new firmware-validation run is required to confirm the fix. This is not a complete or supported Qeltrion release.
 
 ## Project goals
 
@@ -33,6 +33,7 @@ The base selection is documented in [ADR 0001](docs/decisions/0001-debian-base.m
 - [Debian base decision](docs/decisions/0001-debian-base.md)
 - [First Live image build guide](build/live/README.md)
 - [Build and boot validation evidence](docs/BUILD-VALIDATION.md)
+- [BIOS/UEFI boot validation V1](docs/BOOT-VALIDATION.md)
 - [Security baseline design](docs/SECURITY-BASELINE.md)
 - [Read-only system audit](scripts/README.md)
 - [Security policy](SECURITY.md)

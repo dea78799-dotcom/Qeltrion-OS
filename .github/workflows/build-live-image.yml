@@ -21,6 +21,7 @@ on:
       - "scripts/qeltrion-processes"
       - "scripts/qeltrion-resources"
       - "scripts/qeltrion-qemu-smoke"
+      - "scripts/qeltrion-boot-validation.py"
   workflow_dispatch:
     inputs:
       variant:
@@ -60,6 +61,7 @@ jobs:
             -e QELTRION_SOURCE_SHA="${GITHUB_SHA}" \
             -e QELTRION_RUN_ID="${GITHUB_RUN_ID}" \
             -e QELTRION_DESKTOP_VARIANT="${QELTRION_DESKTOP_VARIANT}" \
+            -e QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE=1 \
             -v "${GITHUB_WORKSPACE}:/workspace" \
             -v "${RUNNER_TEMP}/qeltrion-artifacts:/artifacts" \
             -w /workspace \
@@ -76,7 +78,9 @@ jobs:
                 xorriso \
                 squashfs-tools \
                 ca-certificates \
-                qemu-system-x86
+                qemu-system-x86 \
+                ovmf \
+                python3
 
               cd /workspace/build/live
               sh ./auto/config
@@ -171,16 +175,26 @@ jobs:
                 cat /artifacts/ISSUE.txt
               } > /artifacts/IDENTITY-INTEGRATION.txt
 
-              echo "P: Starting QEMU Live boot smoke test."
+              echo "P: Starting legacy direct-kernel diagnostic smoke test (not BIOS/UEFI boot evidence)."
               if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
-                QELTRION_EXPECT_LIGHTDM=1 QELTRION_QEMU_TIMEOUT_SECONDS=180 \
+                QELTRION_QEMU_TIMEOUT_SECONDS=180 \
                   sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
               else
                 QELTRION_QEMU_TIMEOUT_SECONDS=120 \
                   sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
               fi
 
-              echo "P: QEMU smoke test passed; collecting build artifacts."
+              echo "P: Running BIOS and UEFI optical-media boot validation."
+              BOOT_VALIDATION_ARGS=()
+              if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
+                BOOT_VALIDATION_ARGS+=(--desktop)
+              fi
+              QELTRION_BOOT_TIMEOUT_SECONDS=150 QELTRION_DESKTOP_SETTLE_SECONDS=30 \
+                python3 /workspace/scripts/qeltrion-boot-validation.py \
+                  "$PWD/$ISO" /artifacts/boot-validation "${BOOT_VALIDATION_ARGS[@]}"
+
+              echo "P: BIOS/UEFI optical boot validation passed; graphical desktop status remains separate."
+              echo "P: Collecting build artifacts."
               cp "$ISO" /artifacts/
               if test -f live-image-amd64.packages; then
                 cp live-image-amd64.packages /artifacts/

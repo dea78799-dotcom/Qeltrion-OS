@@ -63,6 +63,27 @@ class LiveBuildConfigTests(unittest.TestCase):
             source.read_text(encoding="utf-8"),
         )
 
+    def test_serial_console_is_enabled_only_for_boot_validation_builds(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        default_arguments = pathlib.Path(self.env["LB_ARGS"]).read_text(encoding="utf-8")
+        self.assertNotIn("console=ttyS0", default_arguments)
+
+        self.env["QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE"] = "1"
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        validation_arguments = pathlib.Path(self.env["LB_ARGS"]).read_text(encoding="utf-8")
+        self.assertIn("--bootappend-live", validation_arguments)
+        self.assertIn("boot=live components", validation_arguments)
+        self.assertIn("console=ttyS0,115200n8", validation_arguments)
+        self.assertIn("systemd.show_status=1", validation_arguments)
+
+    def test_invalid_boot_validation_serial_console_value_is_rejected(self):
+        self.env["QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE"] = "yes"
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE", result.stderr)
+
     def test_invalid_desktop_variant_value_is_rejected(self):
         self.env["QELTRION_DESKTOP_VARIANT"] = "yes"
         result = self._run_config()
@@ -257,6 +278,13 @@ class LiveBuildConfigTests(unittest.TestCase):
                 source.chmod(0o755)
 
 
+    def test_boot_validation_workflow_uses_optical_bios_and_uefi_test(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        self.assertIn("ovmf", workflow)
+        self.assertIn("python3 /workspace/scripts/qeltrion-boot-validation.py", workflow)
+        self.assertIn("QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE=1", workflow)
+        self.assertNotIn("QELTRION_EXPECT_LIGHTDM=1", workflow)
+        self.assertIn("/artifacts/boot-validation", workflow)
     def test_failed_build_still_uploads_diagnostic_artifacts(self):
         workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
         upload_step = workflow.split("      - name: Upload ISO and build evidence", 1)[1].split("\n      - name:", 1)[0]
@@ -266,7 +294,8 @@ class LiveBuildConfigTests(unittest.TestCase):
     def test_live_build_log_is_streamed_to_artifacts_before_qemu_validation(self):
         workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
         self.assertIn("lb build 2>&1 | tee build.log | tee /artifacts/build.log", workflow)
-        self.assertLess(workflow.index("tee /artifacts/build.log"), workflow.index("Starting QEMU Live boot smoke test"))
+        self.assertLess(workflow.index("tee /artifacts/build.log"), workflow.index("Starting legacy direct-kernel diagnostic smoke test"))
+        self.assertLess(workflow.index("tee /artifacts/build.log"), workflow.index("Running BIOS and UEFI optical-media boot validation"))
 
 
 if __name__ == "__main__":
