@@ -41,7 +41,7 @@ static void qeltrion_uart_write(const char *message)
     }
 }
 
-void qeltrion_kernel_main(uintptr_t fdt_address)
+void qeltrion_kernel_main(uintptr_t boot_argument)
 {
     qeltrion_uart_init();
 
