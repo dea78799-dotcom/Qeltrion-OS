@@ -128,3 +128,20 @@ qeltrion-apps list
 Only `.desktop` entries with `Type=Application` and a visible `Name=` are listed. Entries marked `Hidden=true` or `NoDisplay=true` are omitted. The command never executes or evaluates a desktop entry's `Exec=` field. The inventory may be empty in the current minimal text-console image because no desktop environment or application collection is installed. A fixture-only `QELTRION_APPLICATIONS_DIR` environment variable is used by tests.
 
 These commands provide text-console diagnostics, not a graphical battery indicator or application launcher. A desktop shell and graphical application menu remain future design work.
+
+
+## Qeltrion Control Center
+
+The terminal-based `qeltrion-control` menu provides one entry point for the existing read-only system utilities.
+
+~~~sh
+qeltrion-control
+~~~
+
+Menu actions:
+- Battery status via `qeltrion-battery status`.
+- Installed desktop-entry inventory via `qeltrion-apps list`.
+- Clock and NTP status via `qeltrion-time status`.
+- System inventory via `qeltrion-audit`.
+
+The menu checks whether each utility is installed before invoking it, reports unavailable commands, and continues after a utility returns a non-zero status. It does not elevate privileges, install packages, change settings, or launch desktop applications. It is a text menu, not a graphical desktop shell.
