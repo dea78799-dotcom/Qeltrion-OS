@@ -26,6 +26,7 @@ lb config noauto \
     --archive-areas main \
     --debian-installer none \
     --iso-application "Qeltrion OS 0.1 Prototype" \
+    --iso-publisher "Qeltrion OS Project" \
     --iso-volume QELTRION_0_1 \
     "$@"
 
