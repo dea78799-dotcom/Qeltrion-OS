@@ -1,4 +1,6 @@
-# Qeltrion Read-Only Audit
+# Qeltrion Scripts
+
+## Read-only Audit
 
 The `qeltrion-audit` script collects a local system inventory for defensive review. The Live build configuration copies it into `/usr/local/bin/qeltrion-audit` in the next image after `sh build/live/auto/config` is run.
 
@@ -63,3 +65,16 @@ The build workflow uses `scripts/qeltrion-qemu-smoke` to extract the kernel and 
 This direct-kernel smoke test validates the kernel, initrd, Live root filesystem discovery, and userspace reaching a serial getty. It deliberately bypasses the BIOS/UEFI firmware and GRUB/ISOLINUX menus, so it does not replace the separate ISO bootloader test in QEMU.
 
 The helper requires `xorriso` and `qemu-system-x86`. Its fixture tests use stub commands and do not require QEMU itself.
+
+
+## Build-time OS identity hook
+
+The `qeltrion-identity` script is installed by `build/live/auto/config` as:
+
+`config/hooks/live/0100-qeltrion-identity.hook.chroot`
+
+Debian Live runs this hook inside the image chroot after package and chroot configuration. It sets the prototype's `/etc/os-release`, `/etc/hostname`, `/etc/issue`, and `/etc/issue.net`, and preserves the upstream `/usr/lib/os-release` file. The identity reports `ID=qeltrion`, `ID_LIKE=debian`, and the Debian base as Trixie. `DEBIAN_CODENAME=trixie` is a Qeltrion-specific metadata key.
+
+The hook is build-time configuration, not a command to run on the host computer. During normal image construction, Live-build invokes it with no arguments so it targets the image chroot. Its optional absolute-root argument exists for isolated fixture tests; tests use a temporary directory and do not write to the host's `/etc`.
+
+The ISO application label and volume identifier are also set to Qeltrion prototype values. A hosted ISO build must verify the final metadata inside SquashFS before the identity layer is considered image-validated.
