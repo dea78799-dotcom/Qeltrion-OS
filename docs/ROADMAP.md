@@ -13,7 +13,7 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 - [ ] Review and approve the foundation documents.
 
 ## Phase 1 — Reproducible Linux image prototype
-**Status:** Minimal ISO built and booted in QEMU; source CI is green; first hosted ISO build and artifact validation succeeded. Automated QEMU serial-boot validation is being added.
+**Status:** Hosted ISO build and headless QEMU boot-to-login validation succeeded; source CI is green.
 
 - [x] Compare Debian Stable and Testing.
 - [x] Select Debian 13 Trixie Stable; see [ADR 0001](decisions/0001-debian-base.md).
@@ -24,7 +24,7 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 - [x] Boot it in QEMU on x86_64 to a usable Live-user text console.
 - [x] Record build environment, package versions, commands, image size, and SHA-256.
 - [x] Add a GitHub Actions workflow to build the ISO, verify the audit utility in SquashFS, and upload build evidence; first hosted artifact and checksum verified.
-- [ ] Validate the new headless QEMU serial-getty smoke check on the hosted builder.
+- [x] Validate the headless QEMU serial-console boot through the Live userspace login prompt on the hosted builder.
 - [x] Archive a package inventory and build provenance metadata with the hosted ISO artifact.
 
 **Evidence:** [First Live Image Validation](BUILD-VALIDATION.md).
