@@ -51,6 +51,8 @@ jobs:
             -w /workspace \
             debian:trixie \
             bash -Eeuo pipefail -c '
+              set -E
+              trap 'status=$?; printf "ERROR: Live image verification failed at line %s: %s (exit %s)\\n" "$LINENO" "$BASH_COMMAND" "$status" >&2; exit "$status"' ERR
               export DEBIAN_FRONTEND=noninteractive
 
               apt-get update
@@ -77,12 +79,14 @@ jobs:
 
               lb build 2>&1 | tee build.log
 
+              echo "P: Verifying generated ISO and SquashFS."
               ISO=live-image-amd64.hybrid.iso
               test -s "$ISO"
 
               SQUASHFS=$(find binary -type f -name filesystem.squashfs -print -quit)
               test -n "$SQUASHFS"
               unsquashfs -ll "$SQUASHFS" > /tmp/qeltrion-squashfs-files.txt
+              echo "P: Verifying Qeltrion utilities inside SquashFS."
               grep -F "usr/local/bin/qeltrion-audit" /tmp/qeltrion-squashfs-files.txt \
                 > /artifacts/AUDIT-INTEGRATION.txt
               grep -F "usr/local/bin/qeltrion-time" /tmp/qeltrion-squashfs-files.txt \
@@ -111,7 +115,9 @@ jobs:
               cmp /workspace/scripts/qeltrion-processes /artifacts/QELTRION-PROCESSES-SCRIPT
               dash -n /artifacts/QELTRION-PROCESSES-SCRIPT
 
+              echo "P: Verifying Qeltrion OS identity metadata."
               unsquashfs -cat "$SQUASHFS" etc/os-release > /artifacts/OS-RELEASE.txt
+              cat /artifacts/OS-RELEASE.txt
               grep -F "usr/local/bin/qeltrion-resources" /tmp/qeltrion-squashfs-files.txt > /artifacts/RESOURCES-INTEGRATION.txt
               unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-resources > /artifacts/QELTRION-RESOURCES-SCRIPT
               cmp /workspace/scripts/qeltrion-resources /artifacts/QELTRION-RESOURCES-SCRIPT
@@ -137,6 +143,7 @@ jobs:
               QELTRION_QEMU_TIMEOUT_SECONDS=120 \
                 sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
 
+              echo "P: QEMU smoke test passed; collecting build artifacts."
               cp "$ISO" /artifacts/
               cp build.log /artifacts/
               if test -f live-image-amd64.packages; then
