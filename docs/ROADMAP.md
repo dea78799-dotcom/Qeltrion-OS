@@ -13,7 +13,7 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 - [ ] Review and approve the foundation documents.
 
 ## Phase 1 — Reproducible Linux image prototype
-**Status:** First minimal image built and booted in QEMU; automation and reproducibility work remain.
+**Status:** Minimal ISO built and booted in QEMU; source CI is green; manual hosted ISO-builder workflow is configured but its first run remains pending.
 
 - [x] Compare Debian Stable and Testing.
 - [x] Select Debian 13 Trixie Stable; see [ADR 0001](decisions/0001-debian-base.md).
@@ -23,7 +23,8 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 - [x] Build a minimal Live image.
 - [x] Boot it in QEMU on x86_64 to a usable Live-user text console.
 - [x] Record build environment, package versions, commands, image size, and SHA-256.
-- [ ] Add automated image and boot smoke checks.
+- [x] Add a manual GitHub Actions workflow to build the ISO, verify the audit utility in SquashFS, and upload build evidence (first hosted run pending).
+- [ ] Add an automated QEMU boot smoke check.
 - [ ] Establish a repeatable package inventory and build provenance record.
 
 **Evidence:** [First Live Image Validation](BUILD-VALIDATION.md).
@@ -31,13 +32,13 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 **Exit criteria:** Another developer can reproduce and boot a functionally equivalent test image, with automated checks and inspectable build inputs.
 
 ## Phase 2 — Qeltrion identity and security baseline
-**Status:** Security baseline design drafted; read-only inventory tool and fixture tests implemented; actual-image validation pending.
+**Status:** Security baseline design drafted; read-only inventory tool integrated into the Live image and executed successfully in QEMU as root. Broader hardening and security-default verification remain pending.
 
 - [ ] Define project identity and release naming without impersonating Debian.
 - [ ] Implement a small, reviewable Qeltrion configuration layer.
 - [x] Add a read-only system inventory tool with fixture-based tests.
-- [ ] Run the audit against the actual QEMU Live image and review its report.
-- [ ] Capture and assess real package, service, account, and APT-source inventories.
+- [x] Run the audit against the actual QEMU Live image and review its report; root execution completed with `SUMMARY: PASS`.
+- [ ] Archive a complete inventory report and assess package, service, account, and APT-source findings.
 - [ ] Verify package signature checks and official repository configuration.
 - [ ] Document and test privilege, firewall, update, and privacy defaults.
 - [ ] Add automated checks for verified security-relevant defaults.
