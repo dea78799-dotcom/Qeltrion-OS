@@ -15,6 +15,8 @@ APPS_SOURCE="$REPO_ROOT/scripts/qeltrion-apps"
 APPS_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-apps"
 CONTROL_SOURCE="$REPO_ROOT/scripts/qeltrion-control"
 CONTROL_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-control"
+INFO_SOURCE="$REPO_ROOT/scripts/qeltrion-info"
+INFO_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-info"
 
 if [ ! -f "$AUDIT_SOURCE" ]; then
     printf 'ERROR: Required Qeltrion audit script is missing: %s\n' "$AUDIT_SOURCE" >&2
@@ -59,4 +61,5 @@ install -D -m 0755 "$TIME_SOURCE" "$TIME_DEST"
 install -D -m 0755 "$BATTERY_SOURCE" "$BATTERY_DEST"
 install -D -m 0755 "$APPS_SOURCE" "$APPS_DEST"
 install -D -m 0755 "$CONTROL_SOURCE" "$CONTROL_DEST"
-printf 'P: Installed Qeltrion Audit, identity, time, battery, and applications, and Control Center tools into Live image.\n'
+install -D -m 0755 "$INFO_SOURCE" "$INFO_DEST"
+printf 'P: Installed Qeltrion Audit, identity, time, battery, and applications, Control Center, and system information tools into Live image.\n'
