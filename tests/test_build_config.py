@@ -263,6 +263,16 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.assertIn("if: always()", upload_step)
         self.assertIn("if-no-files-found: warn", upload_step)
 
+    def test_bios_uefi_and_desktop_validations_run_independently(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        self.assertIn("BOOT_VALIDATION_FAILED=0", workflow)
+        bios = workflow.split("Validating the ISO through legacy BIOS firmware", 1)[1].split("Validating the ISO through UEFI firmware", 1)[0]
+        uefi = workflow.split("Validating the ISO through UEFI firmware", 1)[1].split("Validating the X.Org/Xfce desktop session", 1)[0]
+        self.assertIn("if ! QELTRION_BOOT_TIMEOUT_SECONDS=180", bios)
+        self.assertIn("if ! QELTRION_BOOT_TIMEOUT_SECONDS=180", uefi)
+        self.assertIn("BOOT_VALIDATION_FAILED=1", bios)
+        self.assertIn("BOOT_VALIDATION_FAILED=1", uefi)
+        self.assertIn('if test "$BOOT_VALIDATION_FAILED" = "1"; then', workflow)
     def test_live_build_log_is_streamed_to_artifacts_before_qemu_validation(self):
         workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
         self.assertIn("lb build 2>&1 | tee build.log | tee /artifacts/build.log", workflow)
