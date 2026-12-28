@@ -51,3 +51,11 @@ python3 -m unittest discover -s tests -v
 The tests use temporary fixture files and stub commands. They check credential/hash redaction, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, that only read-only inspection commands are invoked, and that the build configuration stages the audit into the Live image.
 
 The utility has been executed inside the rebuilt QEMU Live image. Running it with administrative privileges completed with `SUMMARY: PASS`. This confirms that the available collectors completed; it is not a security score, vulnerability scan, or proof of an effective firewall policy. The full inventory report has not yet been archived as a project evidence artifact.
+
+## Automated QEMU Live boot smoke test
+
+The build workflow uses `scripts/qeltrion-qemu-smoke` to extract the kernel and initrd paths from the ISO's GRUB configuration, boot them with the ISO attached as a CD-ROM, and wait for the serial getty readiness marker. It runs headlessly with QEMU TCG and writes the serial output to the artifact log.
+
+This direct-kernel smoke test validates the kernel, initrd, Live root filesystem discovery, and userspace reaching a serial getty. It deliberately bypasses the BIOS/UEFI firmware and GRUB/ISOLINUX menus, so it does not replace the separate ISO bootloader test in QEMU.
+
+The helper requires `xorriso` and `qemu-system-x86`. Its fixture tests use stub commands and do not require QEMU itself.
