@@ -16,6 +16,7 @@ on:
       - "scripts/qeltrion-apps"
       - "scripts/qeltrion-control"
       - "scripts/qeltrion-info"
+      - "scripts/qeltrion-processes"
       - "scripts/qeltrion-qemu-smoke"
   workflow_dispatch:
 
@@ -70,6 +71,7 @@ jobs:
               test -x config/includes.chroot/usr/local/bin/qeltrion-apps
               test -x config/includes.chroot/usr/local/bin/qeltrion-control
               test -x config/includes.chroot/usr/local/bin/qeltrion-info
+              test -x config/includes.chroot/usr/local/bin/qeltrion-processes
 
               lb build 2>&1 | tee build.log
 
@@ -101,6 +103,11 @@ jobs:
               unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-apps > /artifacts/QELTRION-APPS-SCRIPT
               cmp /workspace/scripts/qeltrion-apps /artifacts/QELTRION-APPS-SCRIPT
               dash -n /artifacts/QELTRION-APPS-SCRIPT
+
+              grep -F "usr/local/bin/qeltrion-processes" /tmp/qeltrion-squashfs-files.txt > /artifacts/PROCESSES-INTEGRATION.txt
+              unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-processes > /artifacts/QELTRION-PROCESSES-SCRIPT
+              cmp /workspace/scripts/qeltrion-processes /artifacts/QELTRION-PROCESSES-SCRIPT
+              dash -n /artifacts/QELTRION-PROCESSES-SCRIPT
 
               unsquashfs -cat "$SQUASHFS" etc/os-release > /artifacts/OS-RELEASE.txt
               grep -Fx 'ID=qeltrion' /artifacts/OS-RELEASE.txt > /dev/null
