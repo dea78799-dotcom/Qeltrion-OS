@@ -56,7 +56,7 @@ class QeltrionControlTests(unittest.TestCase):
         self.assertIn("qeltrion-info called: status", result.stdout)
 
     def test_menu_dispatches_read_only_process_inventory(self):
-        result = self._run("6\\n0\\n")
+        result = self._run("6\n0\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("qeltrion-processes called: list", result.stdout)
 
