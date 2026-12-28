@@ -97,6 +97,6 @@ Reliability, security evidence, and maintainability take priority over adding mo
 
 - [x] Add qeltrion-battery to report battery state and external power using Linux power-supply sysfs.
 - [x] Add qeltrion-apps to list visible installed desktop application entries without launching them.\n- [x] Add qeltrion-control as a terminal menu for Battery, Applications, Time, and read-only Audit utilities.
-- [ ] Confirm all 43 unit tests on Python 3.11, 3.12, and 3.13.
+- [ ] Confirm all 44 unit tests on Python 3.11, 3.12, and 3.13.
 - [ ] Verify Battery, Applications, and Control Center inside the generated SquashFS and repeat the QEMU boot test.
 - [ ] Choose and implement a desktop environment and graphical application launcher; this is separate from the text-mode inventory command.
