@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" role="img" aria-labelledby="title desc">
+  <title id="title">Qeltrion OS</title>
+  <desc id="desc">Geometric silver Q mark.</desc>
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F4F5F7"/>
+      <stop offset=".5" stop-color="#A9ADB4"/>
+      <stop offset="1" stop-color="#DADDE1"/>
+    </linearGradient>
+    <mask id="q-cutout" maskUnits="userSpaceOnUse" x="0" y="0" width="240" height="240">
+      <rect width="240" height="240" fill="#fff"/>
+      <path d="M114 124H146L218 210H186Z" stroke="#000" stroke-width="8"/>
+    </mask>
+  </defs>
+  <path fill="url(#silver)" fill-rule="evenodd" mask="url(#q-cutout)" d="M120 20L206.6 70V170L120 220L33.4 170V70ZM120 54L62.8 87V153L120 186L177.2 153V87Z"/>
+  <path fill="url(#silver)" d="M117 126H144L213 208H188Z"/>
+</svg>
