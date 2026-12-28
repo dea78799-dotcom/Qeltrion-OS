@@ -15,11 +15,6 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.repo = pathlib.Path(self.temp.name) / "repo"
         shutil.copytree(SOURCE_ROOT / "build", self.repo / "build")
         shutil.copytree(SOURCE_ROOT / "scripts", self.repo / "scripts")
-        variants = SOURCE_ROOT / "build" / "variants"
-        if variants.is_dir():
-            shutil.copytree(variants, self.repo / "build" / "variants")
-        else:
-            (self.repo / "build" / "variants").mkdir(parents=True)
         self.bin = pathlib.Path(self.temp.name) / "bin"
         self.bin.mkdir()
         lb = self.bin / "lb"
