@@ -100,3 +100,17 @@ test -s live-image-amd64.hybrid.iso
 sha256sum live-image-amd64.hybrid.iso
 qemu-system-x86_64 -m 2048 -smp 2 -cdrom live-image-amd64.hybrid.iso -boot d -nic none
 ~~~
+
+
+## Hosted QEMU boot validation
+
+A later hosted build completed successfully in GitHub Actions run [52196474743](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52196474743), source commit `8ff95d9a884488900d9a97e376ed1a4e04110001`.
+
+- Build container: `debian:trixie`; architecture: `amd64`.
+- ISO size: `364904448` bytes.
+- ISO SHA-256: `ad8f06d29cd31a8131ab77ca7aeb55233bba746b3dbb4745a87a4a5316d41bda`.
+- Artifact ID: `18011531256`; includes `qemu-boot.log`.
+- The artifact's ISO checksum was independently recomputed and matched `SHA256SUMS`.
+- The QEMU serial log shows systemd reaching the login target and a `debian login:` prompt on `ttyS0`; the workflow completed successfully.
+
+This is a direct-kernel/initramfs QEMU smoke test. It verifies the Live userspace reaches a serial login prompt, but bypasses firmware and the ISO bootloader menu. It is not a full BIOS/UEFI/GRUB validation. The separate workstation QEMU test previously verified the ISO boot menu and tty1 console.
