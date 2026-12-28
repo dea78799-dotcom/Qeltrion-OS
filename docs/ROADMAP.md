@@ -43,7 +43,8 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 - [x] Run the initial audit against the actual QEMU Live image as root; the initial collectors completed with `SUMMARY: PASS`.
 - [x] Inspect effective global APT policy and active `deb`/ `deb-src` and deb822 source options for known authentication-bypass overrides.
 - [x] Add fixture coverage for safe/insecure APT configuration, source overrides, and credential non-disclosure.
-- [x] Verify the 70-test source suite on Python 3.11, 3.12, and 3.13 in GitHub Actions (run 52211342255).\n- [x] Verify the expanded 74-test suite, including optional desktop variant staging and validation, on Python 3.11, 3.12, and 3.13 (run 52212316726).
+- [x] Verify the 70-test source suite on Python 3.11, 3.12, and 3.13 in GitHub Actions (run 52211342255).
+- [x] Verify the expanded 74-test suite, including optional desktop variant staging and validation, on Python 3.11, 3.12, and 3.13 (run 52212316726).
 - [ ] Complete the branded utilities image build, verify every Qeltrion utility and identity metadata inside SquashFS, and repeat the QEMU boot test.
 - [ ] Archive a complete audit report from the current APT-aware image and assess package, service, account, and source findings.
 - [ ] Extend the read-only Audit gradually: verify the official Debian repository allowlist, `Signed-By` keyring presence, and package-source evidence. Keep key trust and package provenance claims conservative until independently verified.
