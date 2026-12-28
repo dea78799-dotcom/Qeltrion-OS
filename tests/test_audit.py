@@ -56,7 +56,8 @@ class AuditScriptTests(unittest.TestCase):
         self._stub("ufw", 'printf "Status: inactive\n"')
         for name in ("apt", "apt-get", "dpkg"):
             self._stub(name, 'printf "unexpected mutating command\n" >&2; exit 99')
-        self._stub("apt-config", 'if [ "$APT_CONFIG_TEST_MODE" = "insecure" ]; then\n'
+        self._stub("apt-config", 'printf "apt-config-mode=%s\\n" "$APT_CONFIG_TEST_MODE" >> "$AUDIT_TEST_LOG"\n'
+                        'if [ "$APT_CONFIG_TEST_MODE" = "insecure" ]; then\n'
                         '    printf "%s\\n" \'Acquire::AllowInsecureRepositories "true";\' \'Acquire::AllowWeakRepositories "yes";\' \'Acquire::AllowDowngradeToInsecureRepositories "true";\' \'APT::Get::AllowUnauthenticated "1";\' \'Acquire::Check-Date "false";\' \'Acquire::Check-Valid-Until "false";\' \'Acquire::https::Verify-Peer "false";\' \'Acquire::https::Verify-Host "false";\'\n'
                         'else\n'
                         '    printf "%s\\n" \'Acquire::AllowInsecureRepositories "false";\' \'Acquire::AllowWeakRepositories "false";\' \'Acquire::AllowDowngradeToInsecureRepositories "false";\' \'APT::Get::AllowUnauthenticated "false";\' \'Acquire::Check-Date "true";\' \'Acquire::Check-Valid-Until "true";\' \'Acquire::https::Verify-Peer "true";\' \'Acquire::https::Verify-Host "true";\' \'Acquire::https::Proxy "https://apt-user:apt-secret@example.invalid";\'\n'
@@ -117,6 +118,7 @@ class AuditScriptTests(unittest.TestCase):
         self.assertIn("FAIL: APT global override enabled: APT::Get::AllowUnauthenticated", result.stdout)
         self.assertIn("FAIL: APT freshness check disabled: Acquire::Check-Valid-Until", result.stdout)
         self.assertIn("FAIL: APT TLS verification disabled: Acquire::https::Verify-Peer", result.stdout)
+        self.assertIn("apt-config-mode=insecure", self.log.read_text(encoding="utf-8"))
         self.assertIn("SUMMARY: FAIL", result.stdout)
 
     def test_apt_source_options_that_bypass_authentication_are_reported(self):
