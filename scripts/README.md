@@ -27,6 +27,8 @@ sudo /usr/local/bin/qeltrion-audit
 - Distribution, kernel, architecture and root mount.
 - Installed Debian package names and versions.
 - Active APT source entries and selected deb822 fields.
+- Effective global APT settings relevant to repository authentication, Release metadata freshness, and HTTPS certificate verification.
+- Active `deb`/`deb-src` and deb822 source options that can bypass repository authentication.
 - Local account names, numeric IDs, login shells, and `sudo`/`wheel` group membership.
 - Enabled systemd service units.
 - Listening TCP and UDP sockets.
@@ -36,9 +38,11 @@ Credentials embedded in HTTP(S) APT source URLs are redacted. Password hashes an
 
 ## Interpretation
 
-`SUMMARY: PASS` means the available collectors completed. `SUMMARY: WARN` means one or more optional collectors or permissions were unavailable. Neither result is a security score, vulnerability scan, or proof that the system is secure. In particular, missing firewall tooling means the firewall policy is unknown; it does not mean traffic is blocked.
+`SUMMARY: PASS` means the available collectors completed without warnings and no currently implemented security finding was detected. `SUMMARY: WARN` means one or more collectors or permissions were unavailable, so the result may be incomplete. `SUMMARY: FAIL` means a known insecure APT configuration override was detected. None of these results is a security score, vulnerability scan, or proof that the system is secure. In particular, missing firewall tooling means the firewall policy is unknown; it does not mean traffic is blocked.
 
-The audit is read-only with respect to system configuration. It does not install packages, contact a network service, enable or disable services, modify firewall rules, or change network settings. The optional `--output` argument writes only the requested report file.
+The APT checks call the local `apt-config dump` command and read source files; they do not run `apt update`, download repository metadata, install packages, or change APT configuration. The audit does not contact a network service, enable or disable services, modify firewall rules, or change network settings. The optional `--output` argument writes only the requested report file.
+
+APT limitations: these checks detect selected known insecure overrides, but do not yet enforce an official Debian repository allowlist, validate `Signed-By` keyring existence or trust, verify installed package origins/signatures, or prove repository authenticity. A clean result is not cryptographic verification.
 
 ## Tests
 
@@ -48,7 +52,7 @@ Run the standard-library test suite from the repository root:
 python3 -m unittest discover -s tests -v
 ~~~
 
-The tests use temporary fixture files and stub commands. They check credential/hash redaction, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, that only read-only inspection commands are invoked, and that the build configuration stages the audit into the Live image.
+The 13 tests use temporary fixture files and stub commands. They cover credential/hash redaction, safe and unsafe APT configuration, APT source authentication-bypass options in both traditional and deb822 formats, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, read-only command use, Live-build staging, and QEMU smoke-helper behavior.
 
 The utility has been executed inside the rebuilt QEMU Live image. Running it with administrative privileges completed with `SUMMARY: PASS`. This confirms that the available collectors completed; it is not a security score, vulnerability scan, or proof of an effective firewall policy. The full inventory report has not yet been archived as a project evidence artifact.
 
