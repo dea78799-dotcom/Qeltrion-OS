@@ -26,7 +26,7 @@ class LiveBuildConfigTests(unittest.TestCase):
 
     def test_auto_config_installs_audit_into_live_chroot_includes(self):
         script = self.repo / "build/live/auto/config"
-        result = subprocess.run(["sh", str(script)], cwd=script.parent.parent,
+        result = subprocess.run([ "sh", str(script)], cwd=script.parent.parent,
                                 env=self.env, text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         included = self.repo / "build/live/config/includes.chroot/usr/local/bin/qeltrion-audit"
@@ -42,6 +42,28 @@ class LiveBuildConfigTests(unittest.TestCase):
                                 env=self.env, text=True, capture_output=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("audit", result.stderr.lower())
+
+    def test_auto_config_installs_executable_identity_hook_and_brands_iso(self):
+        script = self.repo / "build/live/auto/config"
+        result = subprocess.run(["sh", str(script)], cwd=script.parent.parent,
+                                env=self.env, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        source = self.repo / "scripts/qeltrion-identity"
+        installed = (
+            self.repo
+            / "build/live/config/hooks/live/0100-qeltrion-identity.hook.chroot"
+        )
+        self.assertTrue(installed.is_file())
+        self.assertEqual(
+            installed.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+        self.assertTrue(installed.stat().st_mode & 0o111)
+
+        arguments = pathlib.Path(self.env["LB_ARGS"]).read_text(encoding="utf-8")
+        self.assertIn("--iso-application Qeltrion OS 0.1 Prototype", arguments)
+        self.assertIn("--iso-volume QELTRION_0_1", arguments)
 
 
 if __name__ == "__main__":
