@@ -15,6 +15,11 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.repo = pathlib.Path(self.temp.name) / "repo"
         shutil.copytree(SOURCE_ROOT / "build", self.repo / "build")
         shutil.copytree(SOURCE_ROOT / "scripts", self.repo / "scripts")
+        variants = SOURCE_ROOT / "build" / "variants"
+        if variants.is_dir():
+            shutil.copytree(variants, self.repo / "build" / "variants")
+        else:
+            (self.repo / "build" / "variants").mkdir(parents=True)
         self.bin = pathlib.Path(self.temp.name) / "bin"
         self.bin.mkdir()
         lb = self.bin / "lb"
@@ -36,6 +41,46 @@ class LiveBuildConfigTests(unittest.TestCase):
             text=True,
             capture_output=True,
         )
+
+    def test_console_build_removes_stale_desktop_package_manifest(self):
+        staged = (
+            self.repo
+            / "build/live/config/package-lists/0100-qeltrion-desktop.list.chroot"
+        )
+        staged.parent.mkdir(parents=True, exist_ok=True)
+        staged.write_text("stale-desktop-package\\n", encoding="utf-8")
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(staged.exists())
+
+    def test_desktop_variant_stages_its_separate_package_manifest(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = self.repo / "build/variants/desktop/package-list.txt"
+        staged = (
+            self.repo
+            / "build/live/config/package-lists/0100-qeltrion-desktop.list.chroot"
+        )
+        self.assertTrue(staged.is_file())
+        self.assertEqual(
+            staged.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+
+    def test_invalid_desktop_variant_value_is_rejected(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "yes"
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("QELTRION_DESKTOP_VARIANT", result.stderr)
+
+    def test_desktop_variant_fails_when_package_manifest_is_missing(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        source = self.repo / "build/variants/desktop/package-list.txt"
+        source.unlink(missing_ok=True)
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("desktop package manifest", result.stderr.lower())
 
     def test_auto_config_installs_audit_into_live_chroot_includes(self):
         result = self._run_config()
