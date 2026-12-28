@@ -10,6 +10,7 @@ on:
       - ".github/workflows/build-live-image.yml"
       - "build/live/**"
       - "scripts/qeltrion-audit"
+      - "scripts/qeltrion-identity"
       - "scripts/qeltrion-qemu-smoke"
   workflow_dispatch:
 
@@ -58,6 +59,7 @@ jobs:
               sh ./auto/config
 
               test -x config/includes.chroot/usr/local/bin/qeltrion-audit
+              test -x config/hooks/live/0100-qeltrion-identity.hook.chroot
 
               lb build 2>&1 | tee build.log
 
