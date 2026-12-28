@@ -22,7 +22,7 @@ class BootValidationContractTests(unittest.TestCase):
                 "#!/bin/sh\n"
                 "serial=\n"
                 "while [ \"$#\" -gt 0 ]; do\n"
-                "  if [ \"$1\" = \"-serial\" ]; then serial=\${2#file:}; shift 2; else shift; fi\n"
+                "  if [ \"$1\" = \"-serial\" ]; then serial=${2#file:}; shift 2; else shift; fi\n"
                 "done\n"
                 "if [ \"$QELTRION_FAKE_READY\" = \"1\" ]; then printf 'Started Serial Getty on ttyS0\\n' > \"$serial\"; fi\n"
                 "exec sleep 30\n",
