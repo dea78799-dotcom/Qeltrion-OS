@@ -21,6 +21,7 @@ while [ "$elapsed" -lt "$TIMEOUT" ]; do
     if [ -n "${DISPLAY:-}" ] && command -v xdpyinfo >/dev/null 2>&1 \
         && xdpyinfo >/dev/null 2>&1 \
         && pgrep -x xfce4-session >/dev/null 2>&1 \
+        && pgrep -x xfce4-panel >/dev/null 2>&1 \
         && pgrep -x lightdm >/dev/null 2>&1; then
         break
     fi
