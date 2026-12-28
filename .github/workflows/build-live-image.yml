@@ -1,0 +1,206 @@
+name: Qeltrion Live ISO Builder
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+      - "hardening/**"
+    paths:
+      - ".github/workflows/build-live-image.yml"
+      - "build/live/**"
+      - "build/variants/**"
+      - "scripts/qeltrion-audit"
+      - "scripts/qeltrion-identity"
+      - "scripts/qeltrion-time"
+      - "scripts/qeltrion-battery"
+      - "scripts/qeltrion-apps"
+      - "scripts/qeltrion-control"
+      - "scripts/qeltrion-info"
+      - "scripts/qeltrion-processes"
+      - "scripts/qeltrion-resources"
+      - "scripts/qeltrion-qemu-smoke"
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "Build the console image or optional graphical desktop prototype"
+        type: choice
+        required: true
+        default: console
+        options:
+          - console
+          - desktop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qeltrion-live-iso-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-live-iso:
+    name: Build Debian Trixie Live ISO
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Build inside a privileged Debian Trixie container
+        shell: bash
+        env:
+          QELTRION_DESKTOP_VARIANT: ${{ github.event_name == 'workflow_dispatch' && inputs.variant == 'desktop' && '1' || '0' }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "${RUNNER_TEMP}/qeltrion-artifacts"
+
+          docker run --rm --privileged --platform linux/amd64 \
+            -e QELTRION_SOURCE_SHA="${GITHUB_SHA}" \
+            -e QELTRION_RUN_ID="${GITHUB_RUN_ID}" \
+            -e QELTRION_DESKTOP_VARIANT="${QELTRION_DESKTOP_VARIANT}" \
+            -v "${GITHUB_WORKSPACE}:/workspace" \
+            -v "${RUNNER_TEMP}/qeltrion-artifacts:/artifacts" \
+            -w /workspace \
+            debian:trixie \
+            bash -Eeuo pipefail -c '
+              set -E
+              trap "status=\$?; printf \"ERROR: Live image verification failed at line %s: %s (exit %s)\\n\" \"\$LINENO\" \"\$BASH_COMMAND\" \"\$status\" >&2; exit \"\$status\"" ERR
+              export DEBIAN_FRONTEND=noninteractive
+
+              apt-get update
+              apt-get install -y \
+                live-build \
+                debootstrap \
+                xorriso \
+                squashfs-tools \
+                ca-certificates \
+                qemu-system-x86
+
+              cd /workspace/build/live
+              sh ./auto/config
+
+              if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
+                test -s config/package-lists/0100-qeltrion-desktop.list.chroot
+              fi
+
+              test -x config/includes.chroot/usr/local/bin/qeltrion-audit
+              test -x config/hooks/live/0100-qeltrion-identity.hook.chroot
+              test -x config/includes.chroot/usr/local/bin/qeltrion-time
+              test -x config/includes.chroot/usr/local/bin/qeltrion-battery
+              test -x config/includes.chroot/usr/local/bin/qeltrion-apps
+              test -x config/includes.chroot/usr/local/bin/qeltrion-control
+              test -x config/includes.chroot/usr/local/bin/qeltrion-info
+              test -x config/includes.chroot/usr/local/bin/qeltrion-processes
+              test -x config/includes.chroot/usr/local/bin/qeltrion-resources
+
+              lb build 2>&1 | tee build.log
+
+              echo "P: Verifying generated ISO and SquashFS."
+              ISO=live-image-amd64.hybrid.iso
+              test -s "$ISO"
+
+              SQUASHFS=$(find binary -type f -name filesystem.squashfs -print -quit)
+              test -n "$SQUASHFS"
+              unsquashfs -ll "$SQUASHFS" > /tmp/qeltrion-squashfs-files.txt
+              if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
+                echo "P: Verifying optional graphical desktop packages in SquashFS."
+                unsquashfs -cat "$SQUASHFS" var/lib/dpkg/status > /artifacts/DPKG-STATUS.txt
+                for package in xfce4 xserver-xorg lightdm lightdm-gtk-greeter; do
+                  if ! awk -v wanted="$package" "\$1 == \"Package:\" { package_name = \$2 } \$1 == \"Status:\" && package_name == wanted && \$4 == \"installed\" { found = 1 } END { exit !found }" /artifacts/DPKG-STATUS.txt; then
+                    printf "ERROR: Graphical desktop package is not installed: %s\n" "$package" >&2
+                    exit 1
+                  fi
+                done
+                grep -F "usr/bin/startxfce4" /tmp/qeltrion-squashfs-files.txt > /artifacts/XFCE-SESSION-INTEGRATION.txt
+                grep -F "usr/sbin/lightdm" /tmp/qeltrion-squashfs-files.txt > /artifacts/LIGHTDM-INTEGRATION.txt
+              fi
+              echo "P: Verifying Qeltrion utilities inside SquashFS."
+              grep -F "usr/local/bin/qeltrion-audit" /tmp/qeltrion-squashfs-files.txt \
+                > /artifacts/AUDIT-INTEGRATION.txt
+              grep -F "usr/local/bin/qeltrion-time" /tmp/qeltrion-squashfs-files.txt \
+                > /artifacts/TIME-INTEGRATION.txt
+              unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-time > /artifacts/QELTRION-TIME-SCRIPT
+              dash -n /artifacts/QELTRION-TIME-SCRIPT
+              grep -F "usr/local/bin/qeltrion-battery" /tmp/qeltrion-squashfs-files.txt > /artifacts/BATTERY-INTEGRATION.txt
+              unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-battery > /artifacts/QELTRION-BATTERY-SCRIPT
+              cmp /workspace/scripts/qeltrion-battery /artifacts/QELTRION-BATTERY-SCRIPT
+              dash -n /artifacts/QELTRION-BATTERY-SCRIPT
+              grep -F "usr/local/bin/qeltrion-control" /tmp/qeltrion-squashfs-files.txt > /artifacts/CONTROL-INTEGRATION.txt
+              unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-info > /artifacts/QELTRION-INFO-SCRIPT
+              cmp /workspace/scripts/qeltrion-info /artifacts/QELTRION-INFO-SCRIPT
+              dash -n /artifacts/QELTRION-INFO-SCRIPT
+              grep -F "usr/local/bin/qeltrion-info" /tmp/qeltrion-squashfs-files.txt > /artifacts/INFO-INTEGRATION.txt
+              unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-control > /artifacts/QELTRION-CONTROL-SCRIPT
+              cmp /workspace/scripts/qeltrion-control /artifacts/QELTRION-CONTROL-SCRIPT
+              dash -n /artifacts/QELTRION-CONTROL-SCRIPT
+              grep -F "usr/local/bin/qeltrion-apps" /tmp/qeltrion-squashfs-files.txt > /artifacts/APPS-INTEGRATION.txt
+              unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-apps > /artifacts/QELTRION-APPS-SCRIPT
+              cmp /workspace/scripts/qeltrion-apps /artifacts/QELTRION-APPS-SCRIPT
+              dash -n /artifacts/QELTRION-APPS-SCRIPT
+
+              grep -F "usr/local/bin/qeltrion-processes" /tmp/qeltrion-squashfs-files.txt > /artifacts/PROCESSES-INTEGRATION.txt
+              unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-processes > /artifacts/QELTRION-PROCESSES-SCRIPT
+              cmp /workspace/scripts/qeltrion-processes /artifacts/QELTRION-PROCESSES-SCRIPT
+              dash -n /artifacts/QELTRION-PROCESSES-SCRIPT
+
+              echo "P: Verifying Qeltrion OS identity metadata."
+              unsquashfs -cat "$SQUASHFS" etc/os-release > /artifacts/OS-RELEASE.txt
+              cat /artifacts/OS-RELEASE.txt
+              grep -F "usr/local/bin/qeltrion-resources" /tmp/qeltrion-squashfs-files.txt > /artifacts/RESOURCES-INTEGRATION.txt
+              unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-resources > /artifacts/QELTRION-RESOURCES-SCRIPT
+              cmp /workspace/scripts/qeltrion-resources /artifacts/QELTRION-RESOURCES-SCRIPT
+              dash -n /artifacts/QELTRION-RESOURCES-SCRIPT
+              grep -Fx 'ID=qeltrion' /artifacts/OS-RELEASE.txt > /dev/null
+              grep -Fx 'ID_LIKE=debian' /artifacts/OS-RELEASE.txt > /dev/null
+              grep -Fx "VERSION_ID=\"0.1\"" /artifacts/OS-RELEASE.txt > /dev/null
+              grep -Fx 'DEBIAN_CODENAME=trixie' /artifacts/OS-RELEASE.txt > /dev/null
+
+              unsquashfs -cat "$SQUASHFS" etc/hostname > /artifacts/HOSTNAME.txt
+              grep -Fx 'qeltrion' /artifacts/HOSTNAME.txt > /dev/null
+              unsquashfs -cat "$SQUASHFS" etc/issue > /artifacts/ISSUE.txt
+              grep -F "Qeltrion OS 0.1 Prototype" /artifacts/ISSUE.txt > /dev/null
+              {
+                printf "[os-release]\\n"
+                cat /artifacts/OS-RELEASE.txt
+                printf "[hostname]\\n"
+                cat /artifacts/HOSTNAME.txt
+                printf "[issue]\\n"
+                cat /artifacts/ISSUE.txt
+              } > /artifacts/IDENTITY-INTEGRATION.txt
+
+              echo "P: Starting QEMU Live boot smoke test."
+              QELTRION_QEMU_TIMEOUT_SECONDS=120 \
+                sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
+
+              echo "P: QEMU smoke test passed; collecting build artifacts."
+              cp "$ISO" /artifacts/
+              cp build.log /artifacts/
+              if test -f live-image-amd64.packages; then
+                cp live-image-amd64.packages /artifacts/
+              fi
+
+              {
+                printf "source_commit=%s\n" "$QELTRION_SOURCE_SHA"
+                printf "workflow_run_id=%s\n" "$QELTRION_RUN_ID"
+                printf "build_container=debian:trixie\n"
+                printf "architecture=amd64\n"
+                printf "desktop_variant=%s\n" "$QELTRION_DESKTOP_VARIANT"
+                printf "live_build_version="
+                lb --version 2>&1 | head -n 1
+                printf "debootstrap_version="
+                debootstrap --version 2>&1 | head -n 1
+              } > /artifacts/BUILD-INFO.txt
+
+              cd /artifacts
+              sha256sum "$ISO" > SHA256SUMS
+            '
+
+      - name: Upload ISO and build evidence
+        uses: actions/upload-artifact@v7
+        with:
+          name: qeltrion-live-amd64-${{ github.sha }}-${{ github.event_name == 'workflow_dispatch' && inputs.variant || 'console' }}
+          path: ${{ runner.temp }}/qeltrion-artifacts/
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 0
