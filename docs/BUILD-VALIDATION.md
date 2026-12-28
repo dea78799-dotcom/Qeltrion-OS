@@ -114,3 +114,23 @@ A later hosted build completed successfully in GitHub Actions run [52196474743](
 - The QEMU serial log shows systemd reaching the login target and a `debian login:` prompt on `ttyS0`; the workflow completed successfully.
 
 This is a direct-kernel/initramfs QEMU smoke test. It verifies the Live userspace reaches a serial login prompt, but bypasses firmware and the ISO bootloader menu. It is not a full BIOS/UEFI/GRUB validation. The separate workstation QEMU test previously verified the ISO boot menu and tty1 console.
+
+
+## Qeltrion 0.1 Console ISO validation
+
+The Qeltrion-branded Console variant completed its hosted build and headless QEMU smoke test in GitHub Actions run [52211960751](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52211960751), using source commit `d1873df3d80c67a381bd4b9330be904ecd07e604`.
+
+- Build result: PASS; the Debian Trixie live-build process completed and produced the amd64 hybrid ISO.
+- SquashFS integration: PASS; the workflow checked the presence of the Qeltrion Audit, Time, Battery, Applications, Control Center, System Information, Process Inventory, and Resource Monitor utilities.
+- Script integrity: PASS; the workflow extracted and compared the integrated utility scripts against their source copies where configured, then checked POSIX shell syntax.
+- Identity metadata: PASS; the workflow verified `ID=qeltrion`, `ID_LIKE=debian`, `VERSION_ID="0.1"`, `DEBIAN_CODENAME=trixie`, hostname `qeltrion`, and the Qeltrion prototype console banner.
+- QEMU: PASS; the live kernel and initramfs reached the serial login/getty readiness marker.
+- Uploaded artifact: [qeltrion-live-amd64-d1873df3d80c67a381bd4b9330be904ecd07e604-console](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52211960751/artifacts/18017410900). GitHub reports the uploaded archive digest as `1246041104905e108cdc5d5a92bf16232e1c79fda2362af72c1ffdf762e16f93`.
+
+The source commit used for this ISO predates the latest PR head only by documentation changes and a test-fixture cleanup. GitHub compare confirms that the six commits after the build source changed `docs/ROADMAP.md`, `scripts/README.md`, and `tests/test_build_config.py` only; no image-build source or workflow files changed.
+
+The successful QEMU check is a direct-kernel/initramfs serial-console smoke test. It does not validate firmware/bootloader menus, a graphical desktop, physical hardware, an installer, or update behavior.
+
+## Optional graphical variant status
+
+The Xfce/X.Org/LightDM package manifest and the manual `console` / `desktop` workflow input are present. The 74-test suite verifies variant selection, package-list staging, console cleanup, invalid values, and missing-manifest behavior. A graphical ISO has not yet been built and the graphical login/session has not been validated. Do not describe the Desktop variant as boot-tested until those checks pass.
