@@ -1,84 +1,116 @@
-# Qeltrion OS — Initial Architecture
+# Qeltrion OS — System Architecture
 
-**Status:** Proposed. Debian base decision 0001 is accepted for the first prototype; remaining decisions marked TBD require validation.
+**Status:** Direction accepted; implementation is at the foundation stage. See [ADR 0002](decisions/0002-custom-microkernel.md).
 
 ## 1. Architecture strategy
 
-For the first versions, Qeltrion will be a Linux distribution assembled from upstream components rather than a new operating-system kernel.
+Qeltrion is an **independent microkernel-based operating system**. The final system will use a Qeltrion-owned kernel and system interfaces rather than the Linux kernel and Debian userspace.
 
-Selected prototype foundation:
+The first target is **AArch64 (ARM64) in QEMU**. A virtual machine is the first supported development platform; physical devices and additional CPU architectures remain out of scope until the core interfaces are stable.
 
-- **Base distribution:** Debian 13 Trixie Stable, as recorded in [ADR 0001](decisions/0001-debian-base.md).
-- **Kernel:** Upstream Linux kernel supplied by Debian.
-- **Userspace and packages:** Debian packages managed with APT.
-- **Live image:** Debian Live tooling, using `live-build` from the Trixie archive.
-- **Build and test environment:** Trixie build environment and QEMU virtual machines.
-- **Primary target:** amd64 (x86_64) virtual machines first.
+Initial implementation policy:
 
-The build configuration should target the explicit codename `trixie`, not the moving `stable` alias. Re-evaluate the base before a public release and before the selected Debian support window ends.
+- **Kernel language:** C11 for portable core and subsystem code.
+- **Architecture code:** AArch64 assembly for entry, exception vectors, and context-switch operations where required.
+- **Build:** cross-compiled ELF, linker script, and host-side CMake/CTest-style unit tests.
+- **Runtime validation:** QEMU serial-console boot tests.
+- **Additional languages and architectures:** evaluate only after the first boot and test pipeline are repeatable.
+
+The current Debian 13 Trixie Live image is retained as temporary development and inspection infrastructure. It is not the final Qeltrion operating system.
 
 ## 2. System layers
 
-### A. Base operating system
-Boot process, Linux kernel, core userspace, system services, storage, networking, and package management supplied primarily by Debian.
+### A. Boot and architecture layer
 
-### B. Qeltrion configuration
-Project-owned defaults, system configuration, branding, documentation, and small integration packages. Changes should be isolated and reversible where practical.
+Establish the kernel entry contract, linker layout, stack, BSS initialization, exception vectors, UART output, timer and interrupt-controller access, and device-tree discovery. Start with QEMU's virtual ARM64 platform. A standalone bootloader is not an early requirement; first prove the kernel entry path using QEMU's supported kernel loading.
 
-### C. Defensive software collection
-A curated set of tools for system inspection, network visibility, vulnerability management, incident response, privacy, and authorized security education.
+### B. Memory subsystem
 
-Every included tool must have a documented source, license, maintenance status, purpose, and safe-use guidance. Inclusion is not an endorsement for use against systems without permission.
+Discover physical memory regions and reserved areas, implement a physical page allocator, define kernel virtual-address layout, construct page tables, and enable the MMU only after mapping and rollback tests prove the required ranges.
 
-### D. User experience
-A desktop environment and carefully selected defaults. The desktop environment is **TBD** until memory use, accessibility, maintenance, and usability are compared. The first bootable prototype may be command-line-only to reduce scope.
+### C. Microkernel core
 
-### E. Updates and integrity
-Use upstream package signatures and repository metadata. Qeltrion-specific release artifacts should publish checksums and a component inventory. Any custom repository must have a documented signing and key-rotation process before public use.
+Keep the privileged core deliberately small. Its responsibilities will include:
 
-### F. Quality engineering
-Automated build checks, boot tests in QEMU, package checks, documentation checks, and release validation.
+- Thread and process primitives.
+- Scheduler and context switching.
+- Exception and interrupt dispatch.
+- Address-space isolation.
+- Inter-process communication (IPC).
+- Capability checks and controlled access to kernel objects.
+- A small, documented system-call boundary when user mode is introduced.
 
-## 3. Initial repository layout
+### D. Drivers and hardware abstraction
 
-The repository should grow only as implementation needs arise. The proposed logical layout is:
+Use explicit device interfaces and keep hardware-specific code behind architecture/platform boundaries. Move drivers outside the privileged kernel where practical. Driver isolation will depend on working address spaces, IPC, and capability enforcement; it will not be claimed before those mechanisms exist.
+
+### E. System services
+
+Add process management, device services, storage, filesystem, networking, logging, and other services incrementally. Each service needs a defined interface, ownership model, error behavior, and tests.
+
+### F. User environment
+
+After the kernel supports isolated user address spaces and system calls, introduce a native runtime and shell. A graphical environment is a later phase after input, display, memory, process, and service interfaces are reliable.
+
+## 3. First virtual platform
+
+The initial reference profile is QEMU's AArch64 `virt` machine with a Cortex-A57 CPU, GICv3, 512 MiB RAM, networking disabled, and serial output. The exact Qeltrion command line and readiness marker will be captured in the kernel bring-up guide and CI workflow before the first kernel milestone is declared complete.
+
+QEMU validates a virtual platform only. It does not prove compatibility with a phone, a vendor boot chain, or physical hardware.
+
+## 4. Quality and security engineering
+
+- Test pure logic on the host before integrating it into privileged code.
+- Use fixture tests for device-tree parsing, memory-region discovery, and state machines.
+- Add boundary, rollback, and fault-injection tests for allocator, scheduler, lifecycle, and IPC changes.
+- Cross-build and inspect the kernel ELF and linker map.
+- Run QEMU serial-boot tests for boot-critical changes.
+- Keep security claims tied to explicit test evidence.
+
+## 5. Audit workstream
+
+The existing read-only `qeltrion-audit` is preserved as a supporting workstream.
+
+Today it inspects Linux inventory and APT configuration in the Debian development/test environment. These APT checks are specific to Debian and do not apply to the freestanding Qeltrion kernel. Audit will evolve gradually: preserve current collectors and redaction tests first, then add Qeltrion-native read-only diagnostics only after stable interfaces expose kernel memory, processes, capabilities, devices, and service state.
+
+Audit is not a kernel subsystem and should not enlarge the privileged kernel.
+
+## 6. Repository layout
+
+Grow the source tree as implementation needs arise. The intended logical areas are:
 
 ```text
 Qeltrion-OS/
-├── docs/
-│   └── decisions/ # Architecture Decision Records
-├── build/         # Image build configuration and scripts
-├── config/        # Qeltrion system defaults
-├── packages/      # Project-owned package definitions
-├── tests/         # Automated validation and smoke tests
-└── README.md
+├── kernel/
+│   ├── arch/       # CPU and platform-specific code
+│   ├── boot/       # entry, linker, and early boot
+│   ├── core/       # microkernel core
+│   ├── memory/     # physical and virtual memory
+│   ├── scheduler/  # threads and scheduling
+│   └── ipc/        # communication and capability interfaces
+├── services/       # out-of-kernel system services
+├── user/           # native runtime, shell, and applications
+├── tools/          # build, test, and diagnostic utilities
+├── tests/          # host-side and QEMU validation
+├── build/          # temporary development harness and build output
+└── docs/
+    └── decisions/  # Architecture Decision Records
 ```
 
-Do not create empty directories solely to make the tree look complete.
+This is a target organization, not a request to create empty directories. Add each area when its first implementation is ready.
 
-## 4. Key design constraints
+## 7. Decisions and scope boundaries
 
-- Keep the base as close to upstream Debian as practical.
-- Do not mix Testing or Unstable packages into the Trixie base.
-- Evaluate individual official backports only when a concrete requirement justifies them.
-- Avoid unnecessary kernel patches and long-lived forks.
-- Do not run routine desktop applications as root.
-- Do not silently weaken firewall, authentication, update, or privacy defaults.
-- Keep secrets, signing keys, and personal data out of Git.
-- Make build inputs and release outputs traceable.
-- Clearly separate upstream components from Qeltrion-maintained code.
+| Decision | Status |
+|---|---|
+| Final product architecture | Custom microkernel; see ADR 0002 |
+| First CPU target | AArch64 in QEMU |
+| Kernel language | C11 plus limited AArch64 assembly for initial bring-up |
+| Standalone bootloader | Deferred until a QEMU kernel-entry path is proven |
+| x86_64 and RISC-V | Deferred until the architecture boundary is stable |
+| Physical phone support | Deferred; no experimental flashing |
+| Native shell and GUI | Later user-space milestones |
+| Audit | Retained; gradual host-to-native diagnostic evolution |
+| Debian Live ISO | Temporary development/inspection harness only |
 
-## 5. Decisions still open
-
-| Decision | Current status | Evidence required |
-|---|---|---|
-| Debian base for first prototype | Debian 13 Trixie Stable selected; QEMU validation pending | Successful live-image build and boot |
-| Desktop environment | TBD | Resource use, accessibility, usability, maintenance |
-| Live image and installer scope | Minimal Live image first; installer TBD | Prototype and installation testing |
-| Default tool collection | TBD | Threat model, user needs, license and maintenance review |
-| Secure Boot support | TBD | Signing, key ownership, reproducible release process |
-| Release/update channel | TBD | Repository design, signing, rollback and update tests |
-
-## 6. Architecture change process
-
-For significant changes, record the problem, alternatives, security implications, maintenance cost, test plan, and decision in a short Architecture Decision Record under `docs/decisions/`. Do not introduce a custom kernel, package manager, or update mechanism without a demonstrated requirement.
+For significant changes, record the problem, alternatives, security implications, maintenance cost, test plan, and decision in an ADR under `docs/decisions/`.
