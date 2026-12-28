@@ -18,7 +18,7 @@ fail() {
     message=$1
     printf 'FAIL: %s\n' "$message" >&2
     printf 'status=FAIL\nreason=%s\nmode=%s\n' "$message" "$MODE" > "$EVIDENCE_DIR/result.txt"
-    for file in serial.log qemu-process.log; do
+    for file in serial.log qemu-process.log qemu-command.txt screenshot-validation.log; do
         if [ -s "$EVIDENCE_DIR/$file" ]; then
             printf '\n--- %s (last 80 lines) ---\n' "$file" >&2
             tail -n 80 "$EVIDENCE_DIR/$file" >&2 || true
@@ -45,7 +45,7 @@ mkdir -p "$EVIDENCE_DIR"
 : > "$EVIDENCE_DIR/serial.log"
 : > "$EVIDENCE_DIR/qemu-process.log"
 : > "$EVIDENCE_DIR/qemu-command.txt"
-for required in qemu-system-x86_64 grep tail sleep mktemp cp ps; do
+for required in qemu-system-x86_64 grep tail sleep mktemp cp ps socat python3; do
     command -v "$required" >/dev/null 2>&1 || fail "Required command is missing: $required"
 done
 
@@ -85,15 +85,8 @@ else
 fi
 
 set -- "$@" -serial "file:$EVIDENCE_DIR/serial.log"
-if [ "$MODE" = desktop ]; then
-    for required in socat python3; do
-        command -v "$required" >/dev/null 2>&1 || fail "Required desktop evidence command is missing: $required"
-    done
-    MONITOR_SOCKET="$EVIDENCE_DIR/qemu-monitor.sock"
-    set -- "$@" -vnc 127.0.0.1:1 -monitor "unix:$MONITOR_SOCKET,server=on,wait=off"
-else
-    set -- "$@" -display none -monitor none
-fi
+MONITOR_SOCKET="$EVIDENCE_DIR/qemu-monitor.sock"
+set -- "$@" -vnc 127.0.0.1:1 -monitor "unix:$MONITOR_SOCKET,server=on,wait=off"
 
 
 printf '%s\n' "$@" > "$EVIDENCE_DIR/qemu-command.txt"
@@ -108,7 +101,10 @@ capture_screenshot() {
         sleep 1
         attempts=$((attempts + 1))
     done
-    [ -e "$MONITOR_SOCKET" ] || fail "QEMU monitor socket did not become available for $label capture."
+    if [ ! -e "$MONITOR_SOCKET" ]; then
+        printf 'Screenshot not captured: QEMU monitor socket unavailable for %s.\\n' "$label" >> "$EVIDENCE_DIR/screenshot-validation.log"
+        return 1
+    fi
     attempts=0
     while [ "$attempts" -lt 15 ]; do
         rm -f "$output"
@@ -119,7 +115,8 @@ capture_screenshot() {
         sleep 1
         attempts=$((attempts + 1))
     done
-    fail "$label screenshot is missing, malformed, or visually blank after 15 capture attempts."
+    printf 'Screenshot not captured: %s frame was missing, malformed, or visually blank after 15 attempts.\\n' "$label" >> "$EVIDENCE_DIR/screenshot-validation.log"
+    return 1
 }
 
 elapsed=0
@@ -129,17 +126,17 @@ while [ "$elapsed" -lt "$TIMEOUT_SECONDS" ]; do
         if [ "$GREETER_CAPTURED" -eq 0 ] && grep -Eiq 'Started Light Display Manager|Started lightdm\.service' "$EVIDENCE_DIR/serial.log"; then
             # This marker only schedules a screenshot; it is not desktop PASS evidence.
             sleep 3
-            capture_screenshot desktop-greeter
+            capture_screenshot desktop-greeter || fail "Could not capture a valid greeter-stage QEMU screenshot."
             GREETER_CAPTURED=1
         fi
         if grep -Fq 'QELTRION_DESKTOP_VALIDATION_PASS' "$EVIDENCE_DIR/serial.log"; then
             if [ "$GREETER_CAPTURED" -eq 0 ]; then
                 grep -Eiq 'Started Light Display Manager|Started lightdm\.service' "$EVIDENCE_DIR/serial.log" || fail "The Xfce session ran without any LightDM startup evidence."
                 sleep 3
-                capture_screenshot desktop-greeter
+                capture_screenshot desktop-greeter || fail "Could not capture a valid greeter-stage QEMU screenshot."
                 GREETER_CAPTURED=1
             fi
-            capture_screenshot desktop-session
+            capture_screenshot desktop-session || fail "Could not capture a valid Xfce-session QEMU screenshot."
             cat > "$EVIDENCE_DIR/desktop-validation.txt" <<REPORT
 boot_path=BIOS optical ISO boot
 lightdm_service=observed (diagnostic only)
@@ -172,4 +169,9 @@ REPORT
     sleep 1
     elapsed=$((elapsed + 1))
 done
+if [ "$MODE" != desktop ]; then
+    if capture_screenshot firmware-timeout-screen; then
+        printf 'Firmware timeout screenshot captured for diagnosis.\\n'
+    fi
+fi
 fail "QEMU $MODE boot did not reach the required guest readiness marker within $TIMEOUT_SECONDS second(s)."
