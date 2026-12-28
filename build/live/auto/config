@@ -70,6 +70,20 @@ if [ ! -f "$RESOURCE_SOURCE" ]; then
     exit 1
 fi
 
+case "$DESKTOP_VARIANT" in
+    0) ;;
+    1)
+        if [ ! -f "$DESKTOP_LIST_SOURCE" ]; then
+            printf 'ERROR: Qeltrion desktop package manifest is missing: %s\n' "$DESKTOP_LIST_SOURCE" >&2
+            exit 1
+        fi
+        ;;
+    *)
+        printf 'ERROR: QELTRION_DESKTOP_VARIANT must be 0 or 1.\n' >&2
+        exit 2
+        ;;
+esac
+
 lb config noauto \
     --mode debian \
     --distribution trixie \
