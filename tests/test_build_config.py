@@ -278,6 +278,12 @@ class LiveBuildConfigTests(unittest.TestCase):
                 source.chmod(0o755)
 
 
+    def test_boot_validation_workflow_uses_optical_bios_and_uefi_test(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        self.assertIn("ovmf", workflow)
+        self.assertIn("python3 /workspace/scripts/qeltrion-boot-validation.py", workflow)
+        self.assertIn("QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE=1", workflow)
+        self.assertIn("/artifacts/boot-validation", workflow)
     def test_failed_build_still_uploads_diagnostic_artifacts(self):
         workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
         upload_step = workflow.split("      - name: Upload ISO and build evidence", 1)[1].split("\n      - name:", 1)[0]
