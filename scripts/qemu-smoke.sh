@@ -60,7 +60,7 @@ set -e
 
 cat "$LOG_FILE"
 
-if tr -d '\\015' < "$LOG_FILE" | grep -Fqx 'QELTRION_BOOT_OK'; then
+if tr -d '\015' < "$LOG_FILE" | grep -Fqx 'QELTRION_BOOT_OK'; then
     printf 'PASS: Qeltrion ARM64 boot marker observed.\n'
     exit 0
 fi
