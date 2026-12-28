@@ -54,7 +54,7 @@ Run the standard-library test suite from the repository root:
 python3 -m unittest discover -s tests -v
 ~~~
 
-The 52 tests use temporary fixture files and stub commands. They cover credential/hash redaction, safe and unsafe APT configuration, APT source authentication-bypass options in both traditional and deb822 formats, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, read-only command use, Live-build staging, Qeltrion identity behavior, clock status, timestamp differences, battery sysfs reporting, desktop-entry filtering, Live-build staging, and QEMU smoke-helper behavior.
+The 61 tests use temporary fixture files and stub commands. They cover credential/hash redaction, safe and unsafe APT configuration, APT source authentication-bypass options in both traditional and deb822 formats, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, read-only command use, Live-build staging, Qeltrion identity behavior, clock status, timestamp differences, battery sysfs reporting, desktop-entry filtering, Live-build staging, process inventory parsing and privacy boundaries, and QEMU smoke-helper behavior.
 
 The utility has been executed inside the rebuilt QEMU Live image. Running it with administrative privileges completed with `SUMMARY: PASS`. This confirms that the available collectors completed; it is not a security score, vulnerability scan, or proof of an effective firewall policy. The full inventory report has not yet been archived as a project evidence artifact.
 
@@ -158,3 +158,16 @@ qeltrion-info status
 It reports distribution name/version, operating-system type, kernel release, architecture, uptime, total/available memory, and root filesystem capacity. Values are read from `/etc/os-release`, `uname`, `/proc/uptime`, `/proc/meminfo`, and `df`. Missing data is reported as unavailable or unknown. It does not change system settings or collect process command lines, environment variables, or personal files.
 
 The `QELTRION_ROOT` environment variable is intended for isolated fixture tests; normal use reads the running system root.
+
+
+## Qeltrion Process Inventory
+
+The read-only `qeltrion-processes` utility lists process metadata from Linux `/proc`:
+
+~~~sh
+qeltrion-processes list
+~~~
+
+The inventory contains PID, process name, process state, and resident memory (VmRSS). If the kernel does not provide VmRSS for a process, memory is shown as unknown. The command does not read or display process command lines or environment variables, and it does not signal, stop, or modify processes. It is an inventory tool, not a task manager with CPU graphs or process controls.
+
+The `QELTRION_PROC_ROOT` environment variable is reserved for isolated fixture tests. Normal use reads `/proc`. The utility is also available as option 6 in Qeltrion Control Center.
