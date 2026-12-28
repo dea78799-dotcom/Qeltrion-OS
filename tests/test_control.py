@@ -14,7 +14,7 @@ class QeltrionControlTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.bin = pathlib.Path(self.temp.name) / "bin"
         self.bin.mkdir()
-        for name in ("qeltrion-battery", "qeltrion-apps", "qeltrion-time", "qeltrion-audit", "qeltrion-info"):
+        for name in ("qeltrion-battery", "qeltrion-apps", "qeltrion-time", "qeltrion-audit", "qeltrion-info", "qeltrion-processes"):
             command = self.bin / name
             command.write_text(
                 "#!/bin/sh\nprintf '%s called: %s\\n' '" + name + "' \"$*\"\n",
@@ -54,6 +54,11 @@ class QeltrionControlTests(unittest.TestCase):
         result = self._run("5\n0\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("qeltrion-info called: status", result.stdout)
+
+    def test_menu_dispatches_read_only_process_inventory(self):
+        result = self._run("6\\n0\\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("qeltrion-processes called: list", result.stdout)
 
     def test_invalid_choice_is_rejected_and_menu_continues(self):
         result = self._run("9\n0\n")
