@@ -91,7 +91,7 @@ The source CI workflow does not build the ISO. A separate workflow, `.github/wor
 - [x] Read-only audit utility and fixture tests added.
 - [x] `auto/config` stages the audit into the Live filesystem.
 - [x] All 13 unit tests passed in GitHub Actions on Python 3.11, 3.12, and 3.13 (9 audit tests, 2 Live-build configuration tests, and 2 QEMU-helper fixture tests).
-- [x] GitHub Actions run [52199070601](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52199070601) passed on Python 3.11, 3.12, and 3.13; all three shell syntax checks passed.
+- [x] GitHub Actions run [52199070601](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52199703843) passed on Python 3.11, 3.12, and 3.13; all three shell syntax checks passed.
 - [x] Rebuilt ISO containing the audit utility booted in QEMU.
 - [x] Audit utility executed inside the rebuilt Live image as root and reported `SUMMARY: PASS`.
 - [x] First GitHub-hosted ISO artifact created; SHA-256 verification succeeded.
