@@ -32,16 +32,18 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 **Exit criteria:** Another developer can reproduce and boot a functionally equivalent test image, with automated checks and inspectable build inputs.
 
 ## Phase 2 — Qeltrion identity and security baseline
-**Status:** Security baseline design drafted; read-only inventory tool integrated into the Live image and executed successfully in QEMU as root. Broader hardening and security-default verification remain pending.
+**Status:** Security baseline design drafted; read-only inventory and partial APT policy checks are implemented. CI passes on Python 3.11–3.13. Repository trust, package provenance, and broader hardening remain pending.
 
 - [ ] Define project identity and release naming without impersonating Debian.
 - [ ] Implement a small, reviewable Qeltrion configuration layer.
 - [x] Add a read-only system inventory tool with fixture-based tests.
-- [x] Run the audit against the actual QEMU Live image and review its report; root execution completed with `SUMMARY: PASS`.
-- [ ] Archive a complete inventory report and assess package, service, account, and APT-source findings.
-- [ ] Verify package signature checks and official repository configuration.
+- [x] Run the initial audit against the actual QEMU Live image as root; the initial collectors completed with `SUMMARY: PASS`.
+- [x] Inspect effective global APT policy and active `deb`/ `deb-src` and deb822 source options for known authentication-bypass overrides.
+- [x] Add fixture coverage for safe/insecure APT configuration, source overrides, and credential non-disclosure; 13 tests pass on Python 3.11, 3.12, and 3.13 in GitHub Actions.
+- [ ] Archive a complete audit report from the current APT-aware image and assess package, service, account, and source findings.
+- [ ] Verify the official Debian repository allowlist, `Signed-By` keyring presence/trust, installed package origins, and package provenance.
 - [ ] Document and test privilege, firewall, update, and privacy defaults.
-- [ ] Add automated checks for verified security-relevant defaults.
+- [ ] Extend automated checks only when each security property has a reliable, testable definition.
 - [ ] Rebuild and repeat the QEMU boot test after each image-affecting change.
 
 **Design:** [Qeltrion Security Baseline v0.1](SECURITY-BASELINE.md).
