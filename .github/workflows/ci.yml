@@ -44,5 +44,6 @@ jobs:
           dash -n scripts/qeltrion-control
           dash -n scripts/qeltrion-info
           dash -n scripts/qeltrion-processes
+          dash -n scripts/qeltrion-resources
           dash -n scripts/qeltrion-qemu-smoke
           dash -n build/live/auto/config
