@@ -81,7 +81,10 @@ class AuditScriptTests(unittest.TestCase):
         self._stub("ufw", 'printf "Status: inactive\n"')
         for name in ("apt", "apt-get", "dpkg"):
             self._stub(name, 'printf "unexpected mutating command\n" >&2; exit 99')
-        self._stub("apt-config", 'if [ "$APT_CONFIG_TEST_MODE" = "insecure" ]; then /bin/cat "$APT_CONFIG_INSECURE_FILE"; else /bin/cat "$APT_CONFIG_SECURE_FILE"; fi')
+        self._stub("apt-config", 'printf "APT_CONFIG=%s\\n" "$APT_CONFIG" >> "$AUDIT_TEST_LOG"\\n'
+                        'if [ ! -r "$APT_CONFIG" ]; then exit 3; fi\\n'
+                        '/bin/cat "$APT_CONFIG" >> "$AUDIT_TEST_LOG"\\n'
+                        'if [ "$APT_CONFIG_TEST_MODE" = "insecure" ]; then /bin/cat "$APT_CONFIG_INSECURE_FILE"; else /bin/cat "$APT_CONFIG_SECURE_FILE"; fi')
 
     def _stub(self, name, body):
         path = self.bin / name
@@ -127,10 +130,15 @@ class AuditScriptTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("APT global policy: PASS", result.stdout)
         self.assertNotIn("apt-secret", result.stdout)
-        calls = self.log.read_text(encoding="utf-8").splitlines()
-        apt_call = next((call for call in calls if call.startswith("apt-config ")), "")
-        self.assertIn("Dir::Etc::main=", apt_call)
-        self.assertIn("Dir::Etc::parts=", apt_call)
+        log = self.log.read_text(encoding="utf-8")
+        apt_config_path = next(
+            line.split("=", 1)[1] for line in log.splitlines()
+            if line.startswith("APT_CONFIG=")
+        )
+        self.assertNotEqual(apt_config_path, "/dev/null")
+        self.assertIn(f'Dir::Etc::main "{self.fixture}/etc/apt/apt.conf";', log)
+        self.assertIn(f'Dir::Etc::parts "{self.fixture}/etc/apt/apt.conf.d";', log)
+        self.assertFalse(pathlib.Path(apt_config_path).exists())
 
     def test_apt_global_policy_fails_when_signature_or_freshness_checks_are_weakened(self):
         self.apt_config_mode = "insecure"
