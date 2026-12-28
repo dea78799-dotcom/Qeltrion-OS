@@ -32,16 +32,18 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 **Exit criteria:** Another developer can reproduce and boot a functionally equivalent test image, with automated checks and inspectable build inputs.
 
 ## Phase 2 — Qeltrion identity and security baseline
-**Status:** Security baseline design drafted; read-only inventory and partial APT policy checks are implemented. CI passes on Python 3.11–3.13. Repository trust, package provenance, and broader hardening remain pending.
+**Status:** Qeltrion 0.1 prototype identity and the read-only inventory tool are implemented in source; the branded ISO rebuild is pending. Partial APT policy checks are implemented. Repository trust, package provenance, and broader hardening remain pending.
 
-- [ ] Define project identity and release naming without impersonating Debian.
-- [ ] Implement a small, reviewable Qeltrion configuration layer.
+- [x] Define Qeltrion 0.1 prototype identity and release naming while clearly identifying Debian 13 Trixie as the base.
+- [x] Implement a small, reviewable Live-build identity hook for `/etc/os-release`, hostname, console banners, and ISO metadata.
+- [ ] Expand the Qeltrion configuration layer beyond prototype identity defaults.
 - [x] Add a read-only system inventory tool with fixture-based tests.
 - [x] Run the initial audit against the actual QEMU Live image as root; the initial collectors completed with `SUMMARY: PASS`.
 - [x] Inspect effective global APT policy and active `deb`/ `deb-src` and deb822 source options for known authentication-bypass overrides.
 - [x] Add fixture coverage for safe/insecure APT configuration, source overrides, and credential non-disclosure; 13 tests pass on Python 3.11, 3.12, and 3.13 in GitHub Actions.
+- [ ] Rebuild the branded image, verify its Qeltrion identity inside SquashFS, and repeat the QEMU boot test.
 - [ ] Archive a complete audit report from the current APT-aware image and assess package, service, account, and source findings.
-- [ ] Verify the official Debian repository allowlist, `Signed-By` keyring presence/trust, installed package origins, and package provenance.
+- [ ] Extend the read-only Audit gradually: verify the official Debian repository allowlist, `Signed-By` keyring presence, and package-source evidence. Keep key trust and package provenance claims conservative until independently verified.
 - [ ] Document and test privilege, firewall, update, and privacy defaults.
 - [ ] Extend automated checks only when each security property has a reliable, testable definition.
 - [ ] Rebuild and repeat the QEMU boot test after each image-affecting change.
