@@ -43,6 +43,16 @@ if [ ! -f "$APPS_SOURCE" ]; then
     exit 1
 fi
 
+if [ ! -f "$CONTROL_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion Control Center is missing: %s\n' "$CONTROL_SOURCE" >&2
+    exit 1
+fi
+
+if [ ! -f "$INFO_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion system information utility is missing: %s\n' "$INFO_SOURCE" >&2
+    exit 1
+fi
+
 lb config noauto \
     --mode debian \
     --distribution trixie \
