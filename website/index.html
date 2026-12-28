@@ -1,123 +1,365 @@
 <!doctype html>
-<html lang="vi">
+<html lang="vi" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1118">
+  <meta name="theme-color" content="#080d13">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="Qeltrion OS is an experimental Debian 13 Trixie-based Linux project. Explore its live image, read-only system audit, engineering work, and transparent roadmap.">
+  <meta name="keywords" content="Qeltrion OS, Linux, Debian, Trixie, open source, system audit, reproducible builds">
+  <meta name="author" content="Qeltrion OS contributors">
+  <link rel="canonical" href="https://dea78799-dotcom.github.io/Qeltrion-OS/">
   <link rel="icon" type="image/svg+xml" href="./assets/qeltrion-icon.svg">
   <link rel="apple-touch-icon" href="./assets/qeltrion-icon.svg">
   <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Qeltrion OS">
   <meta property="og:title" content="Qeltrion OS — Build with evidence">
-  <meta property="og:description" content="An experimental Debian-based operating system project focused on reliability, security evidence, and maintainability.">
+  <meta property="og:description" content="An experimental Debian-based Linux project focused on reproducible builds, reliability, and verifiable security.">
+  <meta property="og:url" content="https://dea78799-dotcom.github.io/Qeltrion-OS/">
   <meta property="og:image" content="https://dea78799-dotcom.github.io/Qeltrion-OS/assets/qeltrion-icon.svg">
   <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Qeltrion OS — Build with evidence">
+  <meta name="twitter:description" content="An experimental Debian-based Linux project focused on reproducible builds, reliability, and verifiable security.">
   <meta name="twitter:image" content="https://dea78799-dotcom.github.io/Qeltrion-OS/assets/qeltrion-icon.svg">
-  <meta name="description" content="Qeltrion OS — an experimental Debian-based operating system project focused on reliability, security evidence, and maintainability.">
   <title>Qeltrion OS — Build with evidence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    try {
+      const savedTheme = localStorage.getItem("qeltrion-theme");
+      if (savedTheme === "light" || savedTheme === "dark") {
+        document.documentElement.dataset.theme = savedTheme;
+      }
+    } catch (_) {}
+  </script>
   <link rel="stylesheet" href="./assets/styles.css">
   <script src="./assets/app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#top" data-vi="Bỏ qua điều hướng" data-en="Skip navigation">Bỏ qua điều hướng</a>
-  <header class="topbar">
-    <a class="brand" href="#top" aria-label="Qeltrion OS home">
-      <img class="brand-logo" src="./assets/qeltrion-icon.svg" alt=""><span>QELTRION<span class="brand-muted"> / OS</span></span>
-    </a>
-    <nav id="site-nav" aria-label="Điều hướng chính">
-      <a href="#about" data-vi="Giới thiệu" data-en="About">Giới thiệu</a>
-      <a href="#engineering" data-vi="Kỹ thuật" data-en="Engineering">Kỹ thuật</a>
-      <a href="#roadmap" data-vi="Lộ trình" data-en="Roadmap">Lộ trình</a>
-      <a href="#audit" data-vi="Audit" data-en="Audit">Audit</a>
-    </nav>
-    <div class="top-actions">
-      <button class="menu-toggle" id="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Mở menu điều hướng">
-        <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
-      </button>
-      <button class="lang-switch" id="lang-switch" type="button" aria-label="Switch language">EN</button>
-      <a class="github-link" href="https://github.com/dea78799-dotcom/Qeltrion-OS" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+  <a class="skip-link" href="#main" data-vi="Bỏ qua điều hướng" data-en="Skip navigation">Bỏ qua điều hướng</a>
+
+  <header class="site-header" id="site-header">
+    <div class="header-inner shell">
+      <a class="brand" href="#top" aria-label="Qeltrion OS home">
+        <img src="./assets/qeltrion-icon.svg" width="30" height="30" alt="">
+        <span>QELTRION<span class="brand-suffix"> / OS</span></span>
+      </a>
+
+      <nav class="site-nav" id="site-nav" aria-label="Điều hướng chính">
+        <a href="#overview" data-vi="Tổng quan" data-en="Overview">Tổng quan</a>
+        <a href="#engineering" data-vi="Kỹ thuật" data-en="Engineering">Kỹ thuật</a>
+        <a href="#roadmap" data-vi="Lộ trình" data-en="Roadmap">Lộ trình</a>
+        <a href="#audit">Audit</a>
+        <a class="nav-github" href="https://github.com/dea78799-dotcom/Qeltrion-OS" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="Chuyển sang chế độ sáng" aria-pressed="false" title="Toggle theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.7"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.3A8.4 8.4 0 0 1 8.7 3.8 8.8 8.8 0 1 0 20.2 15.3Z"/></svg>
+        </button>
+        <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch to English">EN</button>
+        <button class="icon-button menu-toggle" id="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Mở menu điều hướng">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <main id="top" tabindex="-1">
-    <section class="hero section-wrap">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="status-dot"></span><span data-vi="DỰ ÁN HỆ ĐIỀU HÀNH ĐANG PHÁT TRIỂN" data-en="OPERATING SYSTEM IN DEVELOPMENT">DỰ ÁN HỆ ĐIỀU HÀNH ĐANG PHÁT TRIỂN</span></p>
-        <h1 data-vi="Một hệ điều hành được xây dựng bằng <em>bằng chứng.</em>" data-en="An operating system built on <em>evidence.</em>">Một hệ điều hành được xây dựng bằng <em>bằng chứng.</em></h1>
-        <p class="hero-lead" data-vi="Qeltrion OS là dự án Linux thử nghiệm dựa trên Debian. Ưu tiên khả năng tái tạo, độ tin cậy và bảo mật có thể kiểm chứng — không phải những lời hứa chưa được thử nghiệm." data-en="Qeltrion OS is an experimental Debian-based Linux project. It prioritizes reproducible builds, reliability, and verifiable security—not promises without tests.">Qeltrion OS là dự án Linux thử nghiệm dựa trên Debian. Ưu tiên khả năng tái tạo, độ tin cậy và bảo mật có thể kiểm chứng — không phải những lời hứa chưa được thử nghiệm.</p>
+  <main id="main">
+    <section class="hero shell" id="top" aria-labelledby="hero-title">
+      <div class="hero-copy" data-reveal>
+        <div class="eyebrow"><span class="status-indicator"></span><span data-vi="DỰ ÁN LINUX ĐỘC LẬP · ĐANG PHÁT TRIỂN" data-en="INDEPENDENT LINUX PROJECT · IN DEVELOPMENT">DỰ ÁN LINUX ĐỘC LẬP · ĐANG PHÁT TRIỂN</span></div>
+        <p class="hero-overline">QELTRION / SYSTEM PROJECT 001</p>
+        <h1 id="hero-title" data-vi="Một nền tảng Linux được xây dựng trên <em>bằng chứng.</em>" data-en="A Linux platform built on <em>evidence.</em>">Một nền tảng Linux được xây dựng trên <em>bằng chứng.</em></h1>
+        <p class="hero-description" data-vi="Qeltrion OS là dự án Linux thử nghiệm dựa trên Debian 13 Trixie. Chúng tôi ưu tiên khả năng tái tạo, độ tin cậy và bảo mật có thể kiểm chứng — từng bước, không phóng đại." data-en="Qeltrion OS is an experimental Linux project based on Debian 13 Trixie. It prioritizes reproducibility, reliability, and verifiable security—one measurable step at a time.">Qeltrion OS là dự án Linux thử nghiệm dựa trên Debian 13 Trixie. Chúng tôi ưu tiên khả năng tái tạo, độ tin cậy và bảo mật có thể kiểm chứng — từng bước, không phóng đại.</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="https://github.com/dea78799-dotcom/Qeltrion-OS" target="_blank" rel="noreferrer"><span data-vi="Xem mã nguồn" data-en="Explore source">Xem mã nguồn</span><span aria-hidden="true">↗</span></a>
-          <a class="button button-quiet" href="#roadmap" data-vi="Xem lộ trình" data-en="View roadmap">Xem lộ trình</a>
+          <a class="button button-primary" href="#overview"><span data-vi="Khám phá dự án" data-en="Explore project">Khám phá dự án</span><span aria-hidden="true">↘</span></a>
+          <a class="button button-secondary" href="https://github.com/dea78799-dotcom/Qeltrion-OS" target="_blank" rel="noopener noreferrer"><span data-vi="Xem trên GitHub" data-en="View on GitHub">Xem trên GitHub</span><span aria-hidden="true">↗</span></a>
         </div>
-        <p class="hero-note" data-vi="Trạng thái: Experimental · Nền tảng: Debian 13 Trixie · Kiến trúc mục tiêu hiện tại: amd64" data-en="Status: Experimental · Base: Debian 13 Trixie · Current target architecture: amd64">Trạng thái: Experimental · Nền tảng: Debian 13 Trixie · Kiến trúc mục tiêu hiện tại: amd64</p>
-      </div>
-      <div class="hero-visual" role="img" aria-label="Qeltrion OS system illustration">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
-        <div class="core-symbol"><img src="./assets/qeltrion-icon.svg" alt="Qeltrion OS logo"><small>QELTRION</small></div>
-        <div class="visual-label label-top">SYSTEM / 001</div>
-        <div class="visual-label label-bottom">BUILD · VERIFY · IMPROVE</div>
-        <div class="visual-line"></div>
-      </div>
-    </section>
-
-    <section class="status-strip section-wrap" aria-label="Project facts">
-      <div><span class="fact-label" data-vi="GỐC HỆ THỐNG" data-en="SYSTEM BASE">GỐC HỆ THỐNG</span><strong>Debian 13 Trixie</strong></div>
-      <div><span class="fact-label" data-vi="LOẠI BẢN PHÁT HÀNH" data-en="RELEASE TYPE">LOẠI BẢN PHÁT HÀNH</span><strong>Experimental Live ISO</strong></div>
-      <div><span class="fact-label" data-vi="ƯU TIÊN" data-en="ENGINEERING PRIORITY">ƯU TIÊN</span><strong data-vi="Độ tin cậy & bảo mật" data-en="Reliability & security">Độ tin cậy & bảo mật</strong></div>
-    </section>
-
-    <section class="content-section section-wrap" id="about">
-      <div class="section-heading"><p class="eyebrow">§ 01 / OVERVIEW</p><h2 data-vi="Không chạy theo tính năng. Xây nền móng vững chắc." data-en="Not feature-first. Foundation-first.">Không chạy theo tính năng. Xây nền móng vững chắc.</h2></div>
-      <div class="overview-grid">
-        <p class="section-intro" data-vi="Qeltrion OS bắt đầu từ một nguyên tắc đơn giản: mọi thay đổi quan trọng phải có cách kiểm tra. Dự án phát triển từng lớp, ghi lại đầu vào build, kết quả kiểm thử và giới hạn còn tồn tại." data-en="Qeltrion OS starts with a simple principle: every important change must be testable. The project evolves in layers, recording build inputs, test results, and known limitations.">Qeltrion OS bắt đầu từ một nguyên tắc đơn giản: mọi thay đổi quan trọng phải có cách kiểm tra. Dự án phát triển từng lớp, ghi lại đầu vào build, kết quả kiểm thử và giới hạn còn tồn tại.</p>
-        <div class="principles">
-          <article><span class="principle-index">01</span><div><h3 data-vi="Có thể tái tạo" data-en="Reproducible">Có thể tái tạo</h3><p data-vi="Build có quy trình và bằng chứng để người khác kiểm tra lại." data-en="Builds have documented procedures and evidence that others can verify.">Build có quy trình và bằng chứng để người khác kiểm tra lại.</p></div></article>
-          <article><span class="principle-index">02</span><div><h3 data-vi="Bảo mật có căn cứ" data-en="Evidence-led security">Bảo mật có căn cứ</h3><p data-vi="Không tuyên bố an toàn nếu chưa có kiểm thử tương ứng." data-en="No security claim without corresponding tests.">Không tuyên bố an toàn nếu chưa có kiểm thử tương ứng.</p></div></article>
-          <article><span class="principle-index">03</span><div><h3 data-vi="Phát triển minh bạch" data-en="Transparent development">Phát triển minh bạch</h3><p data-vi="Công khai mã nguồn, lộ trình và những giới hạn hiện tại." data-en="Publish source code, roadmap, and current limitations.">Công khai mã nguồn, lộ trình và những giới hạn hiện tại.</p></div></article>
+        <div class="hero-tags" aria-label="Project status">
+          <span class="tag tag-status"><span></span> EXPERIMENTAL</span>
+          <span class="tag">DEBIAN 13 TRIXIE</span>
+          <span class="tag">AMD64</span>
         </div>
       </div>
+
+      <div class="hero-art" aria-hidden="true" data-reveal>
+        <div class="art-grid"></div>
+        <div class="art-glow"></div>
+        <div class="orbit orbit-a"></div>
+        <div class="orbit orbit-b"></div>
+        <div class="orbit orbit-c"></div>
+        <div class="core-frame">
+          <div class="core-face">
+            <img src="./assets/qeltrion-icon.svg" width="82" height="82" alt="">
+            <span>QELTRION</span>
+            <small>BUILD / VERIFY / IMPROVE</small>
+          </div>
+        </div>
+        <div class="orbit-node node-a"></div>
+        <div class="orbit-node node-b"></div>
+        <div class="orbit-node node-c"></div>
+        <div class="floating-panel panel-top">
+          <span class="panel-label">SYSTEM BASE</span>
+          <strong>Debian <b>13</b></strong>
+          <small>TRIXIE · STABLE</small>
+        </div>
+        <div class="floating-panel panel-bottom">
+          <span class="panel-label">CURRENT STATE</span>
+          <strong><i></i> Experimental</strong>
+          <small>PROTOTYPE / IN DEVELOPMENT</small>
+        </div>
+        <div class="art-coordinate coordinate-left">N 13.0 / AMD64</div>
+        <div class="art-coordinate coordinate-right">QX · 001</div>
+      </div>
+
+      <div class="hero-specs" data-reveal>
+        <div class="spec-item">
+          <span class="spec-index">01 / FOUNDATION</span>
+          <strong>Debian 13 <span>Trixie</span></strong>
+        </div>
+        <div class="spec-item">
+          <span class="spec-index">02 / IMAGE</span>
+          <strong>Live ISO <span>Prototype</span></strong>
+        </div>
+        <div class="spec-item">
+          <span class="spec-index">03 / TARGET</span>
+          <strong>amd64 <span>x86_64</span></strong>
+        </div>
+        <div class="spec-note" data-vi="Bản thử nghiệm tối giản. Chưa phải bản phát hành Qeltrion được hỗ trợ." data-en="Minimal experimental image. Not a supported Qeltrion release.">Bản thử nghiệm tối giản. Chưa phải bản phát hành Qeltrion được hỗ trợ.</div>
+      </div>
     </section>
 
-    <section class="engineering-section" id="engineering">
-      <div class="section-wrap">
-        <div class="section-heading"><p class="eyebrow">§ 02 / ENGINEERING</p><h2 data-vi="Các lớp kỹ thuật" data-en="Engineering layers">Các lớp kỹ thuật</h2><p class="heading-note" data-vi="Những gì đã được triển khai hoặc đang được thiết kế — không phải danh sách tính năng đã phát hành." data-en="Implemented or designed components—not a list of released features.">Những gì đã được triển khai hoặc đang được thiết kế — không phải danh sách tính năng đã phát hành.</p></div>
+    <section class="section section-overview" id="overview" aria-labelledby="overview-title">
+      <div class="shell">
+        <div class="section-heading" data-reveal>
+          <div class="section-label"><span>§ 01</span><span data-vi="TỔNG QUAN DỰ ÁN" data-en="PROJECT OVERVIEW">TỔNG QUAN DỰ ÁN</span></div>
+          <div class="heading-grid">
+            <h2 id="overview-title" data-vi="Nền móng vững chắc.<br><em>Tiến bộ có kiểm chứng.</em>" data-en="Strong foundations.<br><em>Progress you can verify.</em>">Nền móng vững chắc.<br><em>Tiến bộ có kiểm chứng.</em></h2>
+            <p data-vi="Qeltrion phát triển theo từng lớp kỹ thuật. Mỗi cột mốc cần có quy trình, kiểm thử hoặc tài liệu chứng minh trước khi được xem là hoàn thành." data-en="Qeltrion evolves in engineering layers. Each milestone needs a documented process, test, or evidence before it is considered complete.">Qeltrion phát triển theo từng lớp kỹ thuật. Mỗi cột mốc cần có quy trình, kiểm thử hoặc tài liệu chứng minh trước khi được xem là hoàn thành.</p>
+          </div>
+        </div>
+
+        <div class="principle-grid">
+          <article class="principle-card" data-reveal>
+            <div class="card-topline"><span>01</span><span class="mini-mark">↗</span></div>
+            <div class="line-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 8h22M5 16h14M5 24h22"/><circle cx="23" cy="16" r="3"/></svg></div>
+            <h3 data-vi="Khả năng tái tạo" data-en="Reproducibility">Khả năng tái tạo</h3>
+            <p data-vi="Ghi lại đầu vào build, phiên bản công cụ, checksum và bằng chứng để người khác có thể kiểm tra lại." data-en="Record build inputs, tool versions, checksums, and evidence so others can inspect and reproduce the work.">Ghi lại đầu vào build, phiên bản công cụ, checksum và bằng chứng để người khác có thể kiểm tra lại.</p>
+            <span class="card-foot">TRACEABLE BUILDS</span>
+          </article>
+          <article class="principle-card" data-reveal>
+            <div class="card-topline"><span>02</span><span class="mini-mark">↗</span></div>
+            <div class="line-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 4 26 8v7c0 6-4.3 10.4-10 13-5.7-2.6-10-7-10-13V8l10-4Z"/><path d="m11.5 16 3 3 6-7"/></svg></div>
+            <h3 data-vi="Bảo mật có thể kiểm chứng" data-en="Verifiable security">Bảo mật có thể kiểm chứng</h3>
+            <p data-vi="Ưu tiên cấu hình minh bạch, quyền tối thiểu và các kiểm tra có định nghĩa rõ ràng. Không tuyên bố an toàn khi chưa đủ bằng chứng." data-en="Prefer transparent configuration, least privilege, and clearly defined checks. No security claim without supporting evidence.">Ưu tiên cấu hình minh bạch, quyền tối thiểu và các kiểm tra có định nghĩa rõ ràng. Không tuyên bố an toàn khi chưa đủ bằng chứng.</p>
+            <span class="card-foot">EVIDENCE OVER CLAIMS</span>
+          </article>
+          <article class="principle-card" data-reveal>
+            <div class="card-topline"><span>03</span><span class="mini-mark">↗</span></div>
+            <div class="line-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m12 9-7 7 7 7M20 9l7 7-7 7M18 6l-4 20"/></svg></div>
+            <h3 data-vi="Phát triển mở" data-en="Open development">Phát triển mở</h3>
+            <p data-vi="Công khai mã nguồn, quyết định kỹ thuật, lộ trình và giới hạn hiện tại để cộng đồng có thể đánh giá." data-en="Publish source code, engineering decisions, roadmap, and current limitations for community review.">Công khai mã nguồn, quyết định kỹ thuật, lộ trình và giới hạn hiện tại để cộng đồng có thể đánh giá.</p>
+            <span class="card-foot">BUILT IN THE OPEN</span>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-engineering" id="engineering" aria-labelledby="engineering-title">
+      <div class="shell">
+        <div class="section-heading" data-reveal>
+          <div class="section-label"><span>§ 02</span><span data-vi="CÁC LỚP KỸ THUẬT" data-en="ENGINEERING LAYERS">CÁC LỚP KỸ THUẬT</span></div>
+          <div class="heading-grid">
+            <h2 id="engineering-title" data-vi="Những gì đang được <em>xây dựng.</em>" data-en="What is being <em>engineered.</em>">Những gì đang được <em>xây dựng.</em></h2>
+            <p data-vi="Phân biệt rõ phần đã kiểm chứng, phần đang triển khai và phần mới ở mức thiết kế." data-en="A clear distinction between validated work, implemented components, and design-stage plans.">Phân biệt rõ phần đã kiểm chứng, phần đang triển khai và phần mới ở mức thiết kế.</p>
+          </div>
+        </div>
+
         <div class="engineering-grid">
-          <article class="engineering-card"><span class="card-number">01</span><div class="card-icon" aria-hidden="true">⌘</div><h3>Live image pipeline</h3><p data-vi="Cấu hình Debian Live Build, tạo ISO và lưu lại thông tin build." data-en="Debian Live Build configuration, ISO generation, and build provenance.">Cấu hình Debian Live Build, tạo ISO và lưu lại thông tin build.</p><span class="card-state state-done" data-vi="Đã kiểm chứng" data-en="Validated">Đã kiểm chứng</span></article>
-          <article class="engineering-card"><span class="card-number">02</span><div class="card-icon" aria-hidden="true">◫</div><h3>QEMU boot validation</h3><p data-vi="Kiểm tra khởi động headless tới môi trường Live-user." data-en="Headless boot validation through to the Live-user environment.">Kiểm tra khởi động headless tới môi trường Live-user.</p><span class="card-state state-done" data-vi="Đã kiểm chứng" data-en="Validated">Đã kiểm chứng</span></article>
-          <article class="engineering-card"><span class="card-number">03</span><div class="card-icon" aria-hidden="true">⌕</div><h3>Read-only Audit</h3><p data-vi="Thu thập thông tin hệ thống theo hướng chỉ đọc, có kiểm thử bằng fixtures." data-en="Read-only system inventory with fixture-based tests.">Thu thập thông tin hệ thống theo hướng chỉ đọc, có kiểm thử bằng fixtures.</p><span class="card-state state-progress" data-vi="Đang mở rộng" data-en="In progress">Đang mở rộng</span></article>
-          <article class="engineering-card"><span class="card-number">04</span><div class="card-icon" aria-hidden="true">⛨</div><h3>Security baseline</h3><p data-vi="Thiết kế chính sách nguồn gói, quyền hạn, cập nhật và quyền riêng tư." data-en="Designing package-source, privilege, update, and privacy policies.">Thiết kế chính sách nguồn gói, quyền hạn, cập nhật và quyền riêng tư.</p><span class="card-state state-planned" data-vi="Đang thiết kế" data-en="In design">Đang thiết kế</span></article>
+          <article class="engineering-card" data-reveal>
+            <div class="engineering-card-head"><span class="engineering-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 7h22v18H5zM10 12h12M10 17h7M10 22h4"/><path d="m22 20 2 2 4-5"/></svg></span><span class="engineering-number">01</span></div>
+            <h3>Live Image Pipeline</h3>
+            <p data-vi="Cấu hình Debian Live Build, tạo ảnh ISO tối giản và lưu lại thông tin build cùng checksum." data-en="Debian Live Build configuration, minimal ISO generation, and recorded build metadata with checksums.">Cấu hình Debian Live Build, tạo ảnh ISO tối giản và lưu lại thông tin build cùng checksum.</p>
+            <div class="card-status"><span class="status-dot status-done"></span><span data-vi="Đã kiểm chứng" data-en="Validated">Đã kiểm chứng</span></div>
+            <span class="engineering-detail" data-vi="Bản Live tối giản · Chưa có desktop" data-en="Minimal Live image · No desktop yet">Bản Live tối giản · Chưa có desktop</span>
+          </article>
+
+          <article class="engineering-card" data-reveal>
+            <div class="engineering-card-head"><span class="engineering-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="18" rx="2"/><path d="M11 28h10M16 24v4M9 13l4 3-4 3M16 19h7"/></svg></span><span class="engineering-number">02</span></div>
+            <h3>QEMU Boot Validation</h3>
+            <p data-vi="Kiểm tra image trong máy ảo QEMU. Hosted smoke test đã xác nhận Live userspace đạt serial login prompt." data-en="QEMU virtual-machine testing. The hosted smoke test confirmed the Live userspace reaches a serial login prompt.">Kiểm tra image trong máy ảo QEMU. Hosted smoke test đã xác nhận Live userspace đạt serial login prompt.</p>
+            <div class="card-status"><span class="status-dot status-done"></span><span data-vi="Đã kiểm chứng" data-en="Validated">Đã kiểm chứng</span></div>
+            <span class="engineering-detail" data-vi="Smoke test không thay thế kiểm tra BIOS/UEFI đầy đủ" data-en="Smoke test does not replace full BIOS/UEFI validation">Smoke test không thay thế kiểm tra BIOS/UEFI đầy đủ</span>
+          </article>
+
+          <article class="engineering-card" data-reveal>
+            <div class="engineering-card-head"><span class="engineering-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M6 7h20v18H6zM10 12h12M10 16h8M10 20h5"/><circle cx="23" cy="20" r="1"/></svg></span><span class="engineering-number">03</span></div>
+            <h3>Read-only Audit</h3>
+            <p data-vi="Công cụ kiểm kê hệ thống, thu thập thông tin gói, tài khoản, dịch vụ, socket và một phần chính sách APT." data-en="A system inventory tool covering packages, accounts, services, sockets, and selected APT policy checks.">Công cụ kiểm kê hệ thống, thu thập thông tin gói, tài khoản, dịch vụ, socket và một phần chính sách APT.</p>
+            <div class="card-status"><span class="status-dot status-progress"></span><span data-vi="Đã triển khai · Phạm vi còn giới hạn" data-en="Implemented · Limited coverage">Đã triển khai · Phạm vi còn giới hạn</span></div>
+            <span class="engineering-detail" data-vi="Không phải công cụ đánh giá bảo mật toàn diện" data-en="Not a complete security assessment">Không phải công cụ đánh giá bảo mật toàn diện</span>
+          </article>
+
+          <article class="engineering-card" data-reveal>
+            <div class="engineering-card-head"><span class="engineering-icon" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 4 26 8v7c0 6-4 10.2-10 13-6-2.8-10-7-10-13V8l10-4Z"/><path d="M16 10v7m0 5h.01"/></svg></span><span class="engineering-number">04</span></div>
+            <h3>Security Baseline</h3>
+            <p data-vi="Bộ nguyên tắc cho nguồn gói, quyền hạn, dịch vụ, cập nhật và quyền riêng tư. Phần lớn yêu cầu vẫn đang chờ xác minh." data-en="A design baseline for package sources, privileges, services, updates, and privacy. Most requirements still need verification.">Bộ nguyên tắc cho nguồn gói, quyền hạn, dịch vụ, cập nhật và quyền riêng tư. Phần lớn yêu cầu vẫn đang chờ xác minh.</p>
+            <div class="card-status"><span class="status-dot status-planned"></span><span data-vi="Đang thiết kế" data-en="Design stage">Đang thiết kế</span></div>
+            <span class="engineering-detail" data-vi="Chưa phải cấu hình hardening đã được chứng nhận" data-en="Not a validated hardening profile">Chưa phải cấu hình hardening đã được chứng nhận</span>
+          </article>
         </div>
       </div>
     </section>
 
-    <section class="content-section section-wrap" id="roadmap">
-      <div class="section-heading"><p class="eyebrow">§ 03 / ROADMAP</p><h2 data-vi="Tiến độ theo từng cột mốc" data-en="Progress by milestone">Tiến độ theo từng cột mốc</h2></div>
-      <div class="timeline">
-        <article class="timeline-item complete"><span class="timeline-marker"></span><div><span class="timeline-meta">PHASE 01 · COMPLETE</span><h3 data-vi="Bản thử nghiệm Live ISO" data-en="Live ISO prototype">Bản thử nghiệm Live ISO</h3><p data-vi="Hosted ISO build và kiểm tra khởi động QEMU đã thành công; có checksum và build evidence." data-en="Hosted ISO build and QEMU boot validation succeeded; checksum and build evidence are recorded.">Hosted ISO build và kiểm tra khởi động QEMU đã thành công; có checksum và build evidence.</p></div></article>
-        <article class="timeline-item active"><span class="timeline-marker"></span><div><span class="timeline-meta">PHASE 02 · IN PROGRESS</span><h3 data-vi="Định danh và nền tảng bảo mật" data-en="Identity and security baseline">Định danh và nền tảng bảo mật</h3><p data-vi="Đang hoàn thiện cấu hình Qeltrion, mở rộng Audit và xác minh nguồn gói." data-en="Refining Qeltrion configuration, extending Audit, and verifying package provenance.">Đang hoàn thiện cấu hình Qeltrion, mở rộng Audit và xác minh nguồn gói.</p></div></article>
-        <article class="timeline-item"><span class="timeline-marker"></span><div><span class="timeline-meta">PHASE 03–04 · PLANNED</span><h3 data-vi="Môi trường phòng thủ & rà soát độ tin cậy" data-en="Curated defensive environment & reliability review">Môi trường phòng thủ & rà soát độ tin cậy</h3><p data-vi="Tuyển chọn công cụ, kiểm tra phụ thuộc, quyền hạn, cập nhật và khả năng phục hồi." data-en="Curate tools and review dependencies, permissions, updates, and recovery.">Tuyển chọn công cụ, kiểm tra phụ thuộc, quyền hạn, cập nhật và khả năng phục hồi.</p></div></article>
-        <article class="timeline-item"><span class="timeline-marker"></span><div><span class="timeline-meta">PHASE 05–06 · FUTURE</span><h3 data-vi="Public alpha & đánh giá ổn định" data-en="Public alpha & stable-release assessment">Public alpha & đánh giá ổn định</h3><p data-vi="Chỉ xem xét phát hành khi có quy trình cập nhật và bằng chứng bảo trì dài hạn." data-en="Consider release only with a reliable update process and sustained maintenance evidence.">Chỉ xem xét phát hành khi có quy trình cập nhật và bằng chứng bảo trì dài hạn.</p></div></article>
+    <section class="section section-roadmap" id="roadmap" aria-labelledby="roadmap-title">
+      <div class="shell roadmap-layout">
+        <div class="roadmap-intro" data-reveal>
+          <div class="section-label"><span>§ 03</span><span data-vi="LỘ TRÌNH PHÁT TRIỂN" data-en="DEVELOPMENT ROADMAP">LỘ TRÌNH PHÁT TRIỂN</span></div>
+          <h2 id="roadmap-title" data-vi="Tiến độ được quyết định bởi <em>bằng chứng.</em>" data-en="Progress is gated by <em>evidence.</em>">Tiến độ được quyết định bởi <em>bằng chứng.</em></h2>
+          <p data-vi="Đây là các cổng kiểm chứng, không phải cam kết ngày phát hành. Mỗi giai đoạn chỉ hoàn thành khi tiêu chí chấp nhận có bằng chứng trong repository." data-en="These are evidence gates, not promised release dates. A phase is complete only when its acceptance criteria have supporting repository evidence.">Đây là các cổng kiểm chứng, không phải cam kết ngày phát hành. Mỗi giai đoạn chỉ hoàn thành khi tiêu chí chấp nhận có bằng chứng trong repository.</p>
+          <a class="text-link" href="https://github.com/dea78799-dotcom/Qeltrion-OS/blob/feature/read-only-audit-tool-v1/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer"><span data-vi="Đọc roadmap đầy đủ" data-en="Read full roadmap">Đọc roadmap đầy đủ</span><span aria-hidden="true"> ↗</span></a>
+        </div>
+
+        <div class="timeline">
+          <article class="timeline-entry is-complete" data-reveal>
+            <div class="timeline-marker"><span></span></div>
+            <div class="timeline-content">
+              <div class="timeline-meta"><span>PHASE 01</span><span class="timeline-state" data-vi="HOÀN THÀNH" data-en="COMPLETED">HOÀN THÀNH</span></div>
+              <h3 data-vi="Nguyên mẫu Live ISO" data-en="Live ISO prototype">Nguyên mẫu Live ISO</h3>
+              <p data-vi="Đã build image Debian 13 tối giản, kiểm tra khởi động QEMU và lưu bằng chứng build, package inventory cùng checksum." data-en="Built a minimal Debian 13 image, validated QEMU boot, and recorded build evidence, package inventory, and checksums.">Đã build image Debian 13 tối giản, kiểm tra khởi động QEMU và lưu bằng chứng build, package inventory cùng checksum.</p>
+            </div>
+          </article>
+          <article class="timeline-entry is-active" data-reveal>
+            <div class="timeline-marker"><span></span></div>
+            <div class="timeline-content">
+              <div class="timeline-meta"><span>PHASE 02</span><span class="timeline-state" data-vi="ĐANG THỰC HIỆN" data-en="IN PROGRESS">ĐANG THỰC HIỆN</span></div>
+              <h3 data-vi="Định danh và nền tảng bảo mật" data-en="Identity and security baseline">Định danh và nền tảng bảo mật</h3>
+              <p data-vi="Audit chỉ đọc và một phần kiểm tra APT đã có. Xác minh nguồn gói, keyring, quyền hạn, firewall và cập nhật vẫn còn mở." data-en="The read-only audit and selected APT checks exist. Package provenance, keyrings, privileges, firewall, and update verification remain open.">Audit chỉ đọc và một phần kiểm tra APT đã có. Xác minh nguồn gói, keyring, quyền hạn, firewall và cập nhật vẫn còn mở.</p>
+            </div>
+          </article>
+          <article class="timeline-entry" data-reveal>
+            <div class="timeline-marker"><span></span></div>
+            <div class="timeline-content">
+              <div class="timeline-meta"><span>PHASE 03–04</span><span class="timeline-state" data-vi="ĐÃ LÊN KẾ HOẠCH" data-en="PLANNED">ĐÃ LÊN KẾ HOẠCH</span></div>
+              <h3 data-vi="Môi trường phòng thủ và rà soát độ tin cậy" data-en="Curated defensive environment and reliability review">Môi trường phòng thủ và rà soát độ tin cậy</h3>
+              <p data-vi="Tuyển chọn công cụ có nguồn gốc rõ ràng; kiểm tra phụ thuộc, quyền hạn, cập nhật, khả năng phục hồi và các giới hạn đã biết." data-en="Curate tools with clear provenance; review dependencies, permissions, updates, recovery, and known limitations.">Tuyển chọn công cụ có nguồn gốc rõ ràng; kiểm tra phụ thuộc, quyền hạn, cập nhật, khả năng phục hồi và các giới hạn đã biết.</p>
+            </div>
+          </article>
+          <article class="timeline-entry" data-reveal>
+            <div class="timeline-marker"><span></span></div>
+            <div class="timeline-content">
+              <div class="timeline-meta"><span>PHASE 05–06</span><span class="timeline-state" data-vi="TƯƠNG LAI" data-en="FUTURE">TƯƠNG LAI</span></div>
+              <h3 data-vi="Public alpha và đánh giá bản ổn định" data-en="Public alpha and stable-release assessment">Public alpha và đánh giá bản ổn định</h3>
+              <p data-vi="Chỉ xem xét khi có quy trình cập nhật đáng tin cậy, bảo trì dài hạn và bằng chứng kiểm thử lặp lại." data-en="Considered only after a reliable update process, sustained maintenance, and repeated validation evidence exist.">Chỉ xem xét khi có quy trình cập nhật đáng tin cậy, bảo trì dài hạn và bằng chứng kiểm thử lặp lại.</p>
+            </div>
+          </article>
+        </div>
       </div>
-      <a class="text-link" href="https://github.com/dea78799-dotcom/Qeltrion-OS/blob/feature/read-only-audit-tool-v1/docs/ROADMAP.md" target="_blank" rel="noreferrer" data-vi="Đọc roadmap đầy đủ trên GitHub ↗" data-en="Read the full roadmap on GitHub ↗">Đọc roadmap đầy đủ trên GitHub ↗</a>
     </section>
 
-    <section class="audit-section" id="audit">
-      <div class="section-wrap audit-layout">
-        <div><p class="eyebrow">§ 04 / AUDIT</p><h2 data-vi="Kiểm tra trước khi tuyên bố." data-en="Verify before claiming.">Kiểm tra trước khi tuyên bố.</h2><p data-vi="Qeltrion Audit được định hướng là công cụ kiểm kê hệ thống chỉ đọc. Nó hỗ trợ quan sát và đánh giá; không tự ý thay đổi cấu hình máy." data-en="Qeltrion Audit is designed as a read-only system inventory tool. It supports inspection and assessment without silently changing system configuration.">Qeltrion Audit được định hướng là công cụ kiểm kê hệ thống chỉ đọc. Nó hỗ trợ quan sát và đánh giá; không tự ý thay đổi cấu hình máy.</p><a class="text-link" href="https://github.com/dea78799-dotcom/Qeltrion-OS/tree/feature/read-only-audit-tool-v1/scripts" target="_blank" rel="noreferrer" data-vi="Xem mã nguồn Audit ↗" data-en="Inspect Audit source ↗">Xem mã nguồn Audit ↗</a></div>
-        <div class="terminal" aria-label="Example audit output"><div class="terminal-bar"><span></span><span></span><span></span><small>QELTRION / AUDIT</small></div><div class="terminal-body"><p class="terminal-muted">$ qeltrion-audit --read-only</p><p><span class="terminal-green">[PASS]</span> System inventory</p><p><span class="terminal-green">[PASS]</span> APT policy inspection</p><p><span class="terminal-green">[PASS]</span> Fixture test suite</p><p class="terminal-muted">--------------------------------</p><p>Mode: <b>READ-ONLY</b></p><p>Changes made: <b>0</b></p><p class="terminal-muted">Illustrative output — not a live system report.</p></div></div>
+    <section class="section section-audit" id="audit" aria-labelledby="audit-title">
+      <div class="shell audit-layout">
+        <div class="audit-copy" data-reveal>
+          <div class="section-label"><span>§ 04</span><span>QELTRION AUDIT</span></div>
+          <h2 id="audit-title" data-vi="Quan sát hệ thống.<br><em>Không tự ý thay đổi.</em>" data-en="Inspect the system.<br><em>Leave it untouched.</em>">Quan sát hệ thống.<br><em>Không tự ý thay đổi.</em></h2>
+          <p data-vi="Qeltrion Audit là công cụ kiểm kê theo hướng chỉ đọc. Công cụ thu thập thông tin hệ thống và một số cấu hình APT; phạm vi kiểm tra còn giới hạn và kết quả không phải điểm bảo mật." data-en="Qeltrion Audit is a read-only inventory utility. It collects system information and selected APT configuration; coverage is limited and its result is not a security score.">Qeltrion Audit là công cụ kiểm kê theo hướng chỉ đọc. Công cụ thu thập thông tin hệ thống và một số cấu hình APT; phạm vi kiểm tra còn giới hạn và kết quả không phải điểm bảo mật.</p>
+          <div class="audit-points">
+            <div><span class="point-check">01</span><span data-vi="Không cài hoặc gỡ package" data-en="Does not install or remove packages">Không cài hoặc gỡ package</span></div>
+            <div><span class="point-check">02</span><span data-vi="Không thay đổi cấu hình hệ thống" data-en="Does not change system configuration">Không thay đổi cấu hình hệ thống</span></div>
+            <div><span class="point-check">03</span><span data-vi="Báo cáo có thể chưa đầy đủ nếu thiếu quyền hoặc công cụ" data-en="Reports may be incomplete when permissions or tools are missing">Báo cáo có thể chưa đầy đủ nếu thiếu quyền hoặc công cụ</span></div>
+          </div>
+          <a class="text-link" href="https://github.com/dea78799-dotcom/Qeltrion-OS/blob/feature/read-only-audit-tool-v1/scripts/README.md" target="_blank" rel="noopener noreferrer"><span data-vi="Đọc hướng dẫn Audit" data-en="Read Audit documentation">Đọc hướng dẫn Audit</span><span aria-hidden="true"> ↗</span></a>
+        </div>
+
+        <div class="terminal-card" data-reveal>
+          <div class="terminal-topbar">
+            <div class="terminal-lights"><i></i><i></i><i></i></div>
+            <span>QELTRION / AUDIT</span>
+            <span class="terminal-mode">READ-ONLY</span>
+          </div>
+          <div class="terminal-body">
+            <div class="terminal-caption"><span>FORMAT PREVIEW</span><span data-vi="ĐẦU RA MINH HỌA" data-en="ILLUSTRATIVE OUTPUT">ĐẦU RA MINH HỌA</span></div>
+            <p class="terminal-command"><span>$</span> sudo /usr/local/bin/qeltrion-audit</p>
+            <div class="terminal-output">
+              <p class="terminal-title">Qeltrion Read-Only System Audit</p>
+              <p><span class="terminal-key">Collection mode:</span> <span class="terminal-value">read-only</span></p>
+              <p><span class="terminal-key">Operating system:</span> <span class="terminal-value">environment-dependent</span></p>
+              <p><span class="terminal-key">APT policy checks:</span> <span class="terminal-value">selected checks</span></p>
+              <p><span class="terminal-key">Inventory:</span> <span class="terminal-value">collector-dependent</span></p>
+              <div class="terminal-divider"></div>
+              <p class="terminal-summary">SUMMARY: <span>depends on collected results</span></p>
+              <p class="terminal-muted">No system configuration is changed by the audit.</p>
+            </div>
+            <div class="terminal-foot"><span><i></i> LOCAL INVENTORY UTILITY</span><span>EXAMPLE / 001</span></div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="closing section-wrap">
-      <p class="eyebrow">§ 05 / OPEN DEVELOPMENT</p>
-      <h2 data-vi="Theo dõi quá trình xây dựng." data-en="Follow the engineering.">Theo dõi quá trình xây dựng.</h2>
-      <p data-vi="Mã nguồn, tài liệu, kiểm thử và các giới hạn của dự án được công khai trên GitHub." data-en="Source code, documentation, tests, and project limitations are published on GitHub.">Mã nguồn, tài liệu, kiểm thử và các giới hạn của dự án được công khai trên GitHub.</p>
-      <a class="button button-primary" href="https://github.com/dea78799-dotcom/Qeltrion-OS" target="_blank" rel="noreferrer">Qeltrion OS on GitHub <span aria-hidden="true">↗</span></a>
+    <section class="section section-open" id="open-source" aria-labelledby="open-title">
+      <div class="shell">
+        <div class="open-panel" data-reveal>
+          <div class="open-copy">
+            <div class="section-label"><span>§ 05</span><span data-vi="PHÁT TRIỂN MỞ" data-en="OPEN DEVELOPMENT">PHÁT TRIỂN MỞ</span></div>
+            <h2 id="open-title" data-vi="Mọi thứ đều có thể <em>được xem xét.</em>" data-en="Everything is open to <em>inspection.</em>">Mọi thứ đều có thể <em>được xem xét.</em></h2>
+            <p data-vi="Mã nguồn, tài liệu, workflow và các giới hạn của Qeltrion được công khai. Không có số liệu cộng đồng hay kết quả kiểm thử giả được dựng trên trang này." data-en="Qeltrion's source, documentation, workflows, and limitations are public. No fabricated community metrics or test results are displayed here.">Mã nguồn, tài liệu, workflow và các giới hạn của Qeltrion được công khai. Không có số liệu cộng đồng hay kết quả kiểm thử giả được dựng trên trang này.</p>
+            <div class="open-actions">
+              <a class="button button-primary" href="https://github.com/dea78799-dotcom/Qeltrion-OS" target="_blank" rel="noopener noreferrer"><span data-vi="Xem mã nguồn" data-en="View source">Xem mã nguồn</span><span aria-hidden="true">↗</span></a>
+              <a class="button button-secondary" href="https://github.com/dea78799-dotcom/Qeltrion-OS/actions" target="_blank" rel="noopener noreferrer"><span data-vi="GitHub Actions" data-en="GitHub Actions">GitHub Actions</span><span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <div class="open-links">
+            <a href="https://github.com/dea78799-dotcom/Qeltrion-OS/blob/feature/read-only-audit-tool-v1/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">
+              <span class="open-link-index">DOC / 01</span><strong data-vi="Lộ trình phát triển" data-en="Development roadmap">Lộ trình phát triển</strong><span class="open-arrow">↗</span>
+            </a>
+            <a href="https://github.com/dea78799-dotcom/Qeltrion-OS/actions/workflows/ci.yml" target="_blank" rel="noopener noreferrer">
+              <span class="open-link-index">CI / 02</span><strong data-vi="Kiểm thử mã nguồn" data-en="Source CI workflow">Kiểm thử mã nguồn</strong><span class="open-arrow">↗</span>
+            </a>
+            <a href="https://github.com/dea78799-dotcom/Qeltrion-OS/actions/workflows/build-live-image.yml" target="_blank" rel="noopener noreferrer">
+              <span class="open-link-index">BUILD / 03</span><strong data-vi="Live ISO Builder" data-en="Live ISO builder">Live ISO Builder</strong><span class="open-arrow">↗</span>
+            </a>
+          </div>
+          <div class="open-watermark" aria-hidden="true">Q</div>
+        </div>
+      </div>
     </section>
   </main>
 
-  <footer class="footer section-wrap"><a class="brand" href="#top" aria-label="Qeltrion OS home"><img class="brand-logo" src="./assets/qeltrion-icon.svg" alt=""><span>QELTRION<span class="brand-muted"> / OS</span></span></a><p data-vi="Dự án thử nghiệm độc lập. Không phải bản phân phối chính thức của Debian." data-en="Independent experimental project. Not an official Debian distribution.">Dự án thử nghiệm độc lập. Không phải bản phân phối chính thức của Debian.</p><span>© <span id="year"></span> Qeltrion OS</span></footer>
+  <footer class="site-footer">
+    <div class="shell footer-main">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="Qeltrion OS home">
+          <img src="./assets/qeltrion-icon.svg" width="28" height="28" loading="lazy" decoding="async" alt="">
+          <span>QELTRION<span class="brand-suffix"> / OS</span></span>
+        </a>
+        <p data-vi="Một dự án Linux thử nghiệm độc lập, được xây dựng công khai." data-en="An independent experimental Linux project, built in the open.">Một dự án Linux thử nghiệm độc lập, được xây dựng công khai.</p>
+      </div>
+      <div class="footer-column">
+        <span class="footer-heading" data-vi="DỰ ÁN" data-en="PROJECT">DỰ ÁN</span>
+        <a href="#overview" data-vi="Tổng quan" data-en="Overview">Tổng quan</a>
+        <a href="#engineering" data-vi="Kỹ thuật" data-en="Engineering">Kỹ thuật</a>
+        <a href="#roadmap" data-vi="Lộ trình" data-en="Roadmap">Lộ trình</a>
+      </div>
+      <div class="footer-column">
+        <span class="footer-heading" data-vi="TÀI NGUYÊN" data-en="RESOURCES">TÀI NGUYÊN</span>
+        <a href="#audit">Qeltrion Audit</a>
+        <a href="https://github.com/dea78799-dotcom/Qeltrion-OS" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        <a href="https://github.com/dea78799-dotcom/Qeltrion-OS/actions" target="_blank" rel="noopener noreferrer">Actions ↗</a>
+      </div>
+      <div class="footer-status">
+        <span class="footer-heading" data-vi="TRẠNG THÁI DỰ ÁN" data-en="PROJECT STATUS">TRẠNG THÁI DỰ ÁN</span>
+        <span class="footer-status-pill"><i></i> EXPERIMENTAL</span>
+        <p data-vi="Không phải bản phân phối chính thức của Debian. Chưa phải bản phát hành được hỗ trợ." data-en="Not an official Debian distribution. Not a supported release.">Không phải bản phân phối chính thức của Debian. Chưa phải bản phát hành được hỗ trợ.</p>
+      </div>
+    </div>
+    <div class="shell footer-bottom">
+      <span>© <span id="year"></span> Qeltrion OS</span>
+      <span data-vi="Được xây dựng với sự tôn trọng dành cho bằng chứng." data-en="Built with respect for evidence.">Được xây dựng với sự tôn trọng dành cho bằng chứng.</span>
+      <a href="#top" data-vi="Lên đầu trang ↑" data-en="Back to top ↑">Lên đầu trang ↑</a>
+    </div>
+  </footer>
 </body>
 </html>
