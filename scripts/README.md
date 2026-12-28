@@ -54,7 +54,7 @@ Run the standard-library test suite from the repository root:
 python3 -m unittest discover -s tests -v
 ~~~
 
-The 61 tests use temporary fixture files and stub commands. They cover credential/hash redaction, safe and unsafe APT configuration, APT source authentication-bypass options in both traditional and deb822 formats, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, read-only command use, Live-build staging, Qeltrion identity behavior, clock status, timestamp differences, battery sysfs reporting, desktop-entry filtering, Live-build staging, process inventory parsing and privacy boundaries, and QEMU smoke-helper behavior.
+The 70 tests use temporary fixture files and stub commands. They cover credential/hash redaction, safe and unsafe APT configuration, APT source authentication-bypass options in both traditional and deb822 formats, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, read-only command use, Live-build staging, Qeltrion identity behavior, clock status, timestamp differences, battery sysfs reporting, desktop-entry filtering, Live-build staging, process inventory parsing and privacy boundaries, resource sampling and fallback behavior, and QEMU smoke-helper behavior.
 
 The utility has been executed inside the rebuilt QEMU Live image. Running it with administrative privileges completed with `SUMMARY: PASS`. This confirms that the available collectors completed; it is not a security score, vulnerability scan, or proof of an effective firewall policy. The full inventory report has not yet been archived as a project evidence artifact.
 
@@ -143,7 +143,7 @@ Menu actions:
 - Installed desktop-entry inventory via `qeltrion-apps list`.
 - Clock and NTP status via `qeltrion-time status`.
 - System inventory via `qeltrion-audit`.
-- Running-process inventory via `qeltrion-processes list`.
+- Running-process inventory via `qeltrion-processes list`.\n- CPU, memory, swap, disk, and uptime metrics via `qeltrion-resources status`.
 
 The menu checks whether each utility is installed before invoking it, reports unavailable commands, and continues after a utility returns a non-zero status. It does not elevate privileges, install packages, change settings, or launch desktop applications. It is a text menu, not a graphical desktop shell.
 
@@ -172,3 +172,25 @@ qeltrion-processes list
 The inventory contains PID, process name, process state, and resident memory (VmRSS). If the kernel does not provide VmRSS for a process, memory is shown as unknown. The command does not read or display process command lines or environment variables, and it does not signal, stop, or modify processes. It is an inventory tool, not a task manager with CPU graphs or process controls.
 
 The `QELTRION_PROC_ROOT` environment variable is reserved for isolated fixture tests. Normal use reads `/proc`. The utility is also available as option 6 in Qeltrion Control Center.
+
+
+## Qeltrion Resource Monitor
+
+The read-only `qeltrion-resources` utility reports a system resource snapshot:
+
+~~~sh
+qeltrion-resources status
+~~~
+
+The snapshot includes CPU utilization measured from two Linux `/proc/stat` samples, logical CPU count, 1/5/15-minute load averages, total/available/used RAM, swap usage, root filesystem capacity, and system uptime. If counters are missing or do not provide a valid delta, CPU utilization is reported as unavailable rather than guessed.
+
+For a continuously refreshed terminal view:
+
+~~~sh
+qeltrion-resources watch
+qeltrion-resources watch 5
+~~~
+
+The watch interval is an integer from 1 to 60 seconds. Each CPU utilization reading takes an additional one-second sampling interval. The tool only reads system metrics; it does not change CPU frequency, memory, swap, storage, power settings, or running processes. It is a terminal monitor, not yet a graphical dashboard.
+
+The `QELTRION_ROOT` and `QELTRION_PROC_ROOT` environment variables are intended for isolated fixture tests. Normal use reads the running system. The tool is available as option 7 in Qeltrion Control Center.
