@@ -48,7 +48,7 @@ class BootValidationContractTests(unittest.TestCase):
             "QELTRION_FAKE_READY": "1" if ready else "0",
             "QELTRION_BOOT_TIMEOUT_SECONDS": timeout,
             "QELTRION_BOOT_MENU_DELAY_SECONDS": "0",
-            "QELTRION_FAKE_SOCAT_LOG": str(root / "socat.log"),
+            "QELTRION_FAKE_SOCAT_LOG": str(evidence / "socat.log"),
         })
         if uefi:
             code = root / "OVMF_CODE.fd"
@@ -78,7 +78,7 @@ class BootValidationContractTests(unittest.TestCase):
         self.assertNotIn("-kernel", command)
         self.assertNotIn("-initrd", command)
         self.assertIn("key=ret", (evidence / "firmware-input.txt").read_text())
-        self.assertIn("sendkey ret", (root / "socat.log").read_text())
+        self.assertIn("sendkey ret", (evidence / "socat.log").read_text())
 
     def test_bios_runner_records_failure_when_guest_never_becomes_ready(self):
         result, evidence = self._run_fake_qemu("bios", ready=False, timeout="1")
@@ -90,6 +90,7 @@ class BootValidationContractTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("status=PASS", (evidence / "result.txt").read_text())
         self.assertEqual((evidence / "OVMF_VARS.fd").read_bytes(), b"OVMF VARS fixture")
+        self.assertIn("key=ret", (evidence / "firmware-input.txt").read_text())
         command = (evidence / "qemu-command.txt").read_text()
         self.assertIn("if=pflash,format=raw,readonly=on", command)
         self.assertIn("if=pflash,format=raw,file=", command)
