@@ -11,8 +11,8 @@ This directory contains the experimental Debian Live build configuration.
 - Default Console variant boots to a text console; optional Desktop variant stages Xfce, X.Org, and LightDM
 - Booted to a live-user console in QEMU
 - Read-only Qeltrion audit utility included in the rebuilt Live filesystem and executed successfully as root in QEMU
-- Qeltrion 0.1 identity hook and ISO metadata are staged in the current identity branch; rebuilt-image verification is pending
-- Read-only `qeltrion-time` command for local/UTC clock status and elapsed-time calculations
+- Qeltrion 0.1 identity metadata and the read-only Audit, Time, Battery, Applications, Control Center, System Information, Process Inventory, and Resource Monitor utilities are staged by the current build configuration
+- The optional Desktop package manifest is isolated from the default Console variant; graphical login/session verification is pending
 
 This is a build prototype, not a supported Qeltrion release.
 
@@ -91,8 +91,8 @@ The source CI workflow does not build the ISO. A separate workflow, `.github/wor
 - [x] Original minimal ISO build completed successfully.
 - [x] Original ISO booted in QEMU to a usable live-user text console.
 - [x] Read-only audit utility and fixture tests added.
-- [x] Qeltrion 0.1 identity hook and ISO metadata staging added; hosted SquashFS verification pending.
-- [x] `qeltrion-time` source, duration calculator, fixture tests, and Live image staging added; hosted image verification pending.
+- [x] Qeltrion 0.1 identity hook and ISO metadata staging added.
+- [x] Read-only Time, Battery, Applications, Control Center, System Information, Process Inventory, and Resource Monitor utilities added with fixture tests and Live image staging.
 - [x] `auto/config` stages the audit into the Live filesystem.
 - [x] All 76 unit tests pass on Python 3.11, 3.12, and 3.13 in CI run [52216785793](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52216785793).
 - [x] Rebuilt ISO containing the audit utility booted in QEMU.
