@@ -79,7 +79,7 @@ A successful `SUMMARY: PASS` means the available collectors completed without wa
 
 The workflow at `.github/workflows/ci.yml` runs automatically for pull requests and pushes to the main branch; it can also be started manually with `workflow_dispatch`. It runs the unit tests on Python 3.11, 3.12, and 3.13, and validates shell syntax with `dash -n`.
 
-The current CI workflow does not build the ISO. This keeps ordinary code changes fast and avoids spending runner minutes on a full Debian Live image build. The ISO build and QEMU integration result below are separate acceptance evidence.
+The source CI workflow does not build the ISO. A separate workflow, `.github/workflows/build-live-image.yml`, has been added for manual use. It builds inside a Debian Trixie container, checks that `qeltrion-audit` is present in the generated SquashFS filesystem, and uploads the ISO, SHA-256 checksum, package inventory, build log, and build metadata as an artifact with short retention. This workflow has not yet had its first hosted build. GitHub only exposes the manual Run workflow button after the workflow file exists on the repository's default branch; see [GitHub's manual workflow documentation](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow). The hosted builder does not currently boot the ISO in QEMU.
 
 ## Current validation status
 
