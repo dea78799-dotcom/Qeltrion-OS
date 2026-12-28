@@ -122,7 +122,7 @@ El Torito boot img :  2  0x000000  UEFI  y  none  0x00  0x00
         self.assertEqual(boot.validation_exit_code(["PASS", "INCONCLUSIVE"]), 2)
         self.assertEqual(boot.validation_exit_code(["INCONCLUSIVE", "FAIL"]), 1)
 
-    def test_hmp_screendump_writes_an_image(self):
+    def test_hmp_screendump_validates_ppm_if_monitor_wording_changes(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             monitor = root / "monitor.sock"
@@ -139,8 +139,8 @@ El Torito boot img :  2  0x000000  UEFI  y  none  0x00  0x00
                     while not command.endswith(b"\n"):
                         command += connection.recv(1024)
                     target = command.decode("utf-8").split('"')[1]
-                    pathlib.Path(target).write_bytes(b"P3\n1 1\n255\n0 0 0\n")
-                    connection.sendall(b"Wrote screenshot\n(qemu) ")
+                    pathlib.Path(target).write_bytes(b"P6\n1 1\n255\n" + bytes((1, 2, 3)))
+                    connection.sendall(b"Screenshot saved\n(qemu) ")
                 server.close()
 
             thread = threading.Thread(target=serve, daemon=True)
@@ -148,7 +148,35 @@ El Torito boot img :  2  0x000000  UEFI  y  none  0x00  0x00
             self.assertTrue(boot.capture_screendump(monitor, image_path, timeout=2))
             thread.join(timeout=2)
             self.assertTrue(image_path.is_file())
-            self.assertGreater(image_path.stat().st_size, 10)
+            self.assertGreater(image_path.stat().st_size, 16)
+
+    def test_hmp_send_monitor_command_can_confirm_boot_menu(self):
+        with tempfile.TemporaryDirectory() as directory:
+            monitor = pathlib.Path(directory) / "monitor.sock"
+            received = []
+            server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            server.bind(str(monitor))
+            server.listen(1)
+
+            def serve():
+                connection, _ = server.accept()
+                with connection:
+                    connection.sendall(b"(qemu) ")
+                    command = b""
+                    while not command.endswith(b"\n"):
+                        command += connection.recv(1024)
+                    received.append(command.decode("utf-8").strip())
+                    connection.sendall(b"(qemu) ")
+                server.close()
+
+            thread = threading.Thread(target=serve, daemon=True)
+            thread.start()
+            self.assertTrue(boot.send_monitor_command(monitor, "sendkey ret 100", timeout=2))
+            thread.join(timeout=2)
+            self.assertEqual(received, ["sendkey ret 100"])
+
+    def test_monitor_commands_reject_multiline_input(self):
+        self.assertFalse(boot.send_monitor_command("/tmp/not-used.sock", "sendkey ret\nquit"))
 
 
 if __name__ == "__main__":
