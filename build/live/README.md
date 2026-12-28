@@ -11,6 +11,7 @@ This directory contains the experimental Debian Live build configuration.
 - Minimal text-console system; no desktop environment, installer, or security-tool collection
 - Booted to a live-user console in QEMU
 - Read-only Qeltrion audit utility included in the rebuilt Live filesystem and executed successfully as root in QEMU
+- Qeltrion 0.1 identity hook and ISO metadata are staged in the current identity branch; rebuilt-image verification is pending
 
 This is a build prototype, not a supported Qeltrion release.
 
@@ -35,7 +36,7 @@ sh ./auto/config
 sudo lb build
 ~~~
 
-The configuration uses the Trixie-specific `lb_config(1)` option names: `--architecture`, `--binary-image`, and `--debian-installer none`. It also copies `scripts/qeltrion-audit` into `config/includes.chroot/usr/local/bin/` so the next ISO contains the audit utility. See the [Debian Trixie live-build manual page](https://manpages.debian.org/trixie/live-build/lb_config.1.en.html).
+The configuration uses the Trixie-specific `lb_config(1)` option names: `--architecture`, `--binary-image`, and `--debian-installer none`. It copies `scripts/qeltrion-audit` into `config/includes.chroot/usr/local/bin/` and stages `scripts/qeltrion-identity` as a chroot hook. The hook assigns Qeltrion's prototype OS identity, hostname, and console banners; the build also sets the ISO application label and volume ID. The new identity branch is not considered image-validated until the hosted builder inspects the generated SquashFS. See the [Debian Trixie live-build manual page](https://manpages.debian.org/trixie/live-build/lb_config.1.en.html).
 
 The expected output from an amd64 ISO-hybrid build is:
 
@@ -77,9 +78,9 @@ A successful `SUMMARY: PASS` means the available collectors completed without wa
 
 ## Automated checks
 
-The workflow at `.github/workflows/ci.yml` runs automatically for pull requests and pushes to the main branch; it can also be started manually with `workflow_dispatch`. It runs the unit tests on Python 3.11, 3.12, and 3.13, and validates shell syntax with `dash -n`.
+The workflow at `.github/workflows/ci.yml` runs automatically for pull requests and pushes to the main branch; it can also be started manually with `workflow_dispatch`. It runs the unit tests on Python 3.11, 3.12, and 3.13, and validates all project shell scripts and the Live-build configuration with `dash -n`.
 
-The source CI workflow does not build the ISO. A separate workflow, `.github/workflows/build-live-image.yml`, builds inside a Debian Trixie container, checks that `qeltrion-audit` is present in the generated SquashFS filesystem, boots the kernel/initramfs in headless QEMU, and uploads the ISO, checksum, package inventory, build log, boot log, and metadata. Hosted build run [52196474743](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52196474743) completed successfully and reached a serial login prompt. The direct-kernel test bypasses BIOS/UEFI and the ISO bootloader menu.
+The source CI workflow does not build the ISO. A separate workflow, `.github/workflows/build-live-image.yml`, builds inside a Debian Trixie container, checks that `qeltrion-audit` and the Qeltrion identity are present in the generated SquashFS filesystem, boots the kernel/initramfs in headless QEMU, and uploads the ISO, checksum, package inventory, build log, boot log, and metadata. Hosted build run [52196474743](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52196474743) completed successfully and reached a serial login prompt. The direct-kernel test bypasses BIOS/UEFI and the ISO bootloader menu.
 
 ## Current validation status
 
