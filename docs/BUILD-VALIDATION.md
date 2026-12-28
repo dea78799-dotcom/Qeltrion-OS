@@ -83,8 +83,8 @@ The automated CI workflow covers the fixture-based unit tests and shell syntax. 
 
 ## Limitations
 
-- The image is a minimal text-console Debian Live prototype.
-- No desktop environment was configured or tested.
+- The default Console image is a text-console Debian Live prototype.
+- An opt-in Xfce/X.Org/LightDM Desktop package variant is staged separately; hosted ISO and LightDM startup validation are in progress. A visible greeter and working Xfce session have not been confirmed.
 - No Qeltrion-specific hardening profile, curated defensive tool collection, installer, or update workflow has been implemented or validated.
 - The audit is a read-only inventory tool, not a complete security audit.
 - A successful build, test suite, and QEMU smoke test do not establish production readiness.
@@ -133,4 +133,6 @@ The successful QEMU check is a direct-kernel/initramfs serial-console smoke test
 
 ## Optional graphical variant status
 
-The Xfce/X.Org/LightDM package manifest and the manual `console` / `desktop` workflow input are present. The 74-test suite verifies variant selection, package-list staging, console cleanup, invalid values, and missing-manifest behavior. A graphical ISO has not yet been built and the graphical login/session has not been validated. Do not describe the Desktop variant as boot-tested until those checks pass.
+The Xfce/X.Org/LightDM package manifest and the manual `console` / `desktop` workflow input are present. The current CI run [52216785793](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52216785793) passed all 76 tests and POSIX shell syntax checks on Python 3.11, 3.12, and 3.13. The Desktop ISO build and LightDM serial-startup smoke test are tracked in hosted build [52216780441](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52216780441); that run is still in progress at the time of this record. The earlier Console ISO build [52211960751](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52211960751) remains the last confirmed hosted Console artifact.
+
+The current Desktop smoke test waits for a systemd serial-log marker indicating that LightDM started. This is stronger than checking package presence, but it is not proof that the greeter is visible or that an unprivileged Xfce session works. A graphical QEMU display capture, input checks, and session verification remain required. Do not call the Desktop variant visually validated until those checks pass.
