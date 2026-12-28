@@ -1,4 +1,3 @@
-import os
 import pathlib
 import subprocess
 import tempfile
@@ -21,18 +20,18 @@ class QeltrionIdentityTests(unittest.TestCase):
         )
         (self.root / "etc/os-release").symlink_to("../usr/lib/os-release")
 
-    def test_applies_qeltrion_identity_without_overwriting_upstream_os_release(self):
-        env = os.environ.copy()
-        env["QELTRION_TARGET_ROOT"] = str(self.root)
-        result = subprocess.run(
-            ["/bin/sh", str(SCRIPT)],
+    def _run(self, root=None):
+        return subprocess.run(
+            ["/bin/sh", str(SCRIPT), str(root or self.root)],
             text=True,
             capture_output=True,
-            env=env,
             check=False,
         )
 
+    def test_applies_qeltrion_identity_without_overwriting_upstream_os_release(self):
+        result = self._run()
         self.assertEqual(result.returncode, 0, result.stderr)
+
         release = (self.root / "etc/os-release").read_text(encoding="utf-8")
         self.assertIn('NAME="Qeltrion OS"', release)
         self.assertIn('ID=qeltrion', release)
@@ -47,16 +46,7 @@ class QeltrionIdentityTests(unittest.TestCase):
         )
 
     def test_sets_live_hostname_and_console_banners(self):
-        env = os.environ.copy()
-        env["QELTRION_TARGET_ROOT"] = str(self.root)
-        result = subprocess.run(
-            ["/bin/sh", str(SCRIPT)],
-            text=True,
-            capture_output=True,
-            env=env,
-            check=False,
-        )
-
+        result = self._run()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             (self.root / "etc/hostname").read_text(encoding="utf-8"),
@@ -72,18 +62,15 @@ class QeltrionIdentityTests(unittest.TestCase):
         )
 
     def test_rejects_non_directory_target_root(self):
-        env = os.environ.copy()
-        env["QELTRION_TARGET_ROOT"] = str(self.root / "missing")
-        result = subprocess.run(
-            ["/bin/sh", str(SCRIPT)],
-            text=True,
-            capture_output=True,
-            env=env,
-            check=False,
-        )
-
+        missing = self.root / "missing"
+        result = self._run(root=missing)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("target root", result.stderr.lower())
+
+    def test_rejects_relative_target_root(self):
+        result = self._run(root=pathlib.Path("relative-root"))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("absolute", result.stderr.lower())
 
 
 if __name__ == "__main__":
