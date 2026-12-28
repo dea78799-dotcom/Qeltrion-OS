@@ -5,6 +5,7 @@ PROGRAM=${0##*/}
 ISO=${1:-}
 LOG=${2:-}
 BOOT_TIMEOUT=${QELTRION_QEMU_TIMEOUT_SECONDS:-150}
+EXPECT_LIGHTDM=${QELTRION_EXPECT_LIGHTDM:-0}
 WORK_DIR=
 QEMU_PID=
 
@@ -38,6 +39,10 @@ case "$BOOT_TIMEOUT" in
     ''|*[!0-9]*) fail "QELTRION_QEMU_TIMEOUT_SECONDS must be a positive integer." ;;
 esac
 [ "$BOOT_TIMEOUT" -gt 0 ] || fail "QELTRION_QEMU_TIMEOUT_SECONDS must be greater than zero."
+case "$EXPECT_LIGHTDM" in
+    0|1) ;;
+    *) fail "QELTRION_EXPECT_LIGHTDM must be 0 or 1." ;;
+esac
 
 for required in xorriso qemu-system-x86_64 awk grep tail ps mktemp; do
     command -v "$required" >/dev/null 2>&1 || fail "Required command is missing: $required"
@@ -88,7 +93,12 @@ QEMU_PID=$!
 
 elapsed=0
 while [ "$elapsed" -lt "$BOOT_TIMEOUT" ]; do
-    if grep -Eiq 'Started Serial Getty on ttyS0|login:' "$LOG"; then
+    if [ "$EXPECT_LIGHTDM" = "1" ]; then
+        if grep -Eiq 'Started Light Display Manager|Started lightdm\.service' "$LOG"; then
+            printf 'PASS: LightDM service started in QEMU after %s second(s).\n' "$elapsed"
+            exit 0
+        fi
+    elif grep -Eiq 'Started Serial Getty on ttyS0|login:' "$LOG"; then
         printf 'PASS: Debian Live reached the serial getty in QEMU after %s second(s).\n' "$elapsed"
         exit 0
     fi
@@ -107,4 +117,7 @@ while [ "$elapsed" -lt "$BOOT_TIMEOUT" ]; do
     elapsed=$((elapsed + 1))
 done
 
+if [ "$EXPECT_LIGHTDM" = "1" ]; then
+    fail "QEMU did not report LightDM startup within $BOOT_TIMEOUT second(s)."
+fi
 fail "QEMU did not reach the serial readiness marker within $BOOT_TIMEOUT second(s)."
