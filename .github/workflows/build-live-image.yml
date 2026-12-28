@@ -1,6 +1,15 @@
 name: Qeltrion Live ISO Builder
 
 on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+      - "hardening/**"
+    paths:
+      - ".github/workflows/build-live-image.yml"
+      - "build/live/**"
+      - "scripts/qeltrion-audit"
   workflow_dispatch:
 
 permissions:
