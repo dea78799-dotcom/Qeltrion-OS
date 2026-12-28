@@ -98,20 +98,19 @@ printf '%s\n' "$@" > "$EVIDENCE_DIR/qemu-command.txt"
 "$@" >> "$EVIDENCE_DIR/qemu-process.log" 2>&1 &
 QEMU_PID=$!
 
-if [ "$MODE" != desktop ]; then
-    # The generated ISOLINUX menu has timeout 0; select its default Live entry.
-    sleep "$BOOT_MENU_DELAY_SECONDS"
-    attempts=0
-    while :; do
-        if printf 'sendkey ret\n' | socat -T 8 - "UNIX-CONNECT:$MONITOR_SOCKET" >> "$EVIDENCE_DIR/firmware-input.log" 2>&1; then
-            break
-        fi
-        attempts=$((attempts + 1))
-        [ "$attempts" -lt 15 ] || fail "Could not select the default Live entry in the firmware boot menu."
-        sleep 1
-    done
-    printf 'key=ret\nselection=default_live_entry\n' > "$EVIDENCE_DIR/firmware-input.txt"
-fi
+# All modes use the BIOS Live ISO path and must select its default boot entry.
+# The generated ISOLINUX menu has timeout 0; select its default Live entry.
+sleep "$BOOT_MENU_DELAY_SECONDS"
+attempts=0
+while :; do
+    if printf 'sendkey ret\n' | socat -T 8 - "UNIX-CONNECT:$MONITOR_SOCKET" >> "$EVIDENCE_DIR/firmware-input.log" 2>&1; then
+        break
+    fi
+    attempts=$((attempts + 1))
+    [ "$attempts" -lt 15 ] || fail "Could not select the default Live entry in the firmware boot menu."
+    sleep 1
+done
+printf 'key=ret\nselection=default_live_entry\n' > "$EVIDENCE_DIR/firmware-input.txt"
 
 capture_screenshot() {
     label=$1
