@@ -1,6 +1,6 @@
 # Qeltrion Read-Only Audit
 
-The `qeltrion-audit` script collects a local system inventory for defensive review. The Live build configuration copies it into `sudo /usr/local/bin/qeltrion-audit` in the next image after `sh build/live/auto/config` is run.
+The `qeltrion-audit` script collects a local system inventory for defensive review. The Live build configuration copies it into `/usr/local/bin/qeltrion-audit` in the next image after `sh build/live/auto/config` is run.
 
 ## Run from the repository
 
@@ -19,7 +19,7 @@ The report file is created with permissions restricted by `umask 077`, and the t
 ## Run inside a rebuilt Qeltrion Live image
 
 ~~~sh
-/usr/local/bin/qeltrion-audit
+sudo /usr/local/bin/qeltrion-audit
 ~~~
 
 ## Collected information
