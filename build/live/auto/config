@@ -17,6 +17,8 @@ CONTROL_SOURCE="$REPO_ROOT/scripts/qeltrion-control"
 CONTROL_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-control"
 INFO_SOURCE="$REPO_ROOT/scripts/qeltrion-info"
 INFO_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-info"
+PROCESS_SOURCE="$REPO_ROOT/scripts/qeltrion-processes"
+PROCESS_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-processes"
 
 if [ ! -f "$AUDIT_SOURCE" ]; then
     printf 'ERROR: Required Qeltrion audit script is missing: %s\n' "$AUDIT_SOURCE" >&2
@@ -53,6 +55,11 @@ if [ ! -f "$INFO_SOURCE" ]; then
     exit 1
 fi
 
+if [ ! -f "$PROCESS_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion process inventory utility is missing: %s\n' "$PROCESS_SOURCE" >&2
+    exit 1
+fi
+
 lb config noauto \
     --mode debian \
     --distribution trixie \
@@ -72,4 +79,5 @@ install -D -m 0755 "$BATTERY_SOURCE" "$BATTERY_DEST"
 install -D -m 0755 "$APPS_SOURCE" "$APPS_DEST"
 install -D -m 0755 "$CONTROL_SOURCE" "$CONTROL_DEST"
 install -D -m 0755 "$INFO_SOURCE" "$INFO_DEST"
+install -D -m 0755 "$PROCESS_SOURCE" "$PROCESS_DEST"
 printf 'P: Installed Qeltrion Audit, identity, time, battery, and applications, Control Center, and system information tools into Live image.\n'
