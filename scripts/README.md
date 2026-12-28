@@ -1,6 +1,6 @@
 # Qeltrion Read-Only Audit
 
-The `qeltrion-audit` script collects a local system inventory for defensive review. The Live build configuration copies it into `/usr/local/bin/qeltrion-audit` in the next image after `sh build/live/auto/config` is run.
+The `qeltrion-audit` script collects a local system inventory for defensive review. The Live build configuration copies it into `sudo /usr/local/bin/qeltrion-audit` in the next image after `sh build/live/auto/config` is run.
 
 ## Run from the repository
 
@@ -50,4 +50,4 @@ python3 -m unittest discover -s tests -v
 
 The tests use temporary fixture files and stub commands. They check credential/hash redaction, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, that only read-only inspection commands are invoked, and that the build configuration stages the audit into the Live image.
 
-Fixture tests are not a substitute for running the tool against the actual rebuilt QEMU Live image. That integration check is still required.
+The utility has been executed inside the rebuilt QEMU Live image. Running it with administrative privileges completed with `SUMMARY: PASS`. This confirms that the available collectors completed; it is not a security score, vulnerability scan, or proof of an effective firewall policy. The full inventory report has not yet been archived as a project evidence artifact.
