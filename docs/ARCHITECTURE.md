@@ -12,7 +12,7 @@ Initial implementation policy:
 
 - **Kernel language:** C11 for portable core and subsystem code.
 - **Architecture code:** AArch64 assembly for entry, exception vectors, and context-switch operations where required.
-- **Build:** cross-compiled ELF, linker script, and host-side CMake/CTest-style unit tests.
+- **Build:** a small Makefile-driven cross-build producing an ELF and linker map; host-side test helpers use Python's standard-library `unittest` initially.
 - **Runtime validation:** QEMU serial-console boot tests.
 - **Additional languages and architectures:** evaluate only after the first boot and test pipeline are repeatable.
 
@@ -92,6 +92,7 @@ Qeltrion-OS/
 ├── user/           # native runtime, shell, and applications
 ├── tools/          # build, test, and diagnostic utilities
 ├── tests/          # host-side and QEMU validation
+├── Makefile       # initial freestanding kernel build
 ├── build/          # temporary development harness and build output
 └── docs/
     └── decisions/  # Architecture Decision Records
