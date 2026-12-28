@@ -50,6 +50,7 @@ class QemuSmokeTests(unittest.TestCase):
     def _run(self, expect_lightdm=False):
         env = os.environ.copy()
         env["PATH"] = str(self.bin) + os.pathsep + env.get("PATH", "")
+        env["QELTRION_QEMU_TIMEOUT_SECONDS"] = "2"
         if expect_lightdm:
             env["QELTRION_EXPECT_LIGHTDM"] = "1"
         return subprocess.run(
@@ -74,7 +75,7 @@ class QemuSmokeTests(unittest.TestCase):
 
     def test_desktop_mode_does_not_pass_on_console_getty_alone(self):
         self._write_qemu(
-            "printf '%s\\n' 'systemd[1]: Started Serial Getty on ttyS0.'\\n"
+            "printf '%s\\n' 'systemd[1]: Started Serial Getty on ttyS0.'\n"
             "sleep 5"
         )
         result = self._run(expect_lightdm=True)
@@ -83,7 +84,7 @@ class QemuSmokeTests(unittest.TestCase):
 
     def test_desktop_mode_passes_when_lightdm_service_starts(self):
         self._write_qemu(
-            "printf '%s\\n' 'systemd[1]: Started Light Display Manager.'\\n"
+            "printf '%s\\n' 'systemd[1]: Started Light Display Manager.'\n"
             "sleep 5"
         )
         result = self._run(expect_lightdm=True)
