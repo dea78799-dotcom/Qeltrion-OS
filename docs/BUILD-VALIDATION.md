@@ -63,7 +63,7 @@ The repository now contains `.github/workflows/ci.yml`. GitHub Actions ran the w
 - `dash -n scripts/qeltrion-audit` — PASS in each job
 - `dash -n build/live/auto/config` — PASS in each job
 
-The automated workflow covers the fixture-based unit tests and shell syntax. It does not currently rebuild or boot the ISO; the image integration above was verified separately in QEMU.
+The automated CI workflow covers the fixture-based unit tests and shell syntax. A separate manual workflow, `.github/workflows/build-live-image.yml`, has been added to build the ISO in a Debian Trixie container, check that the audit utility is present in the generated SquashFS filesystem, and upload the ISO with its checksum and build evidence. Its first hosted build has not yet been run. GitHub exposes its manual trigger after the workflow file is present on the repository's default branch. The hosted builder does not currently boot the ISO in QEMU; the QEMU integration above was verified separately on the project workstation.
 
 ## Limitations
 
