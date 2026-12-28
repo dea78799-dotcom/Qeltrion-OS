@@ -38,5 +38,6 @@ jobs:
         run: |
           dash -n scripts/qeltrion-audit
           dash -n scripts/qeltrion-identity
+          dash -n scripts/qeltrion-time
           dash -n scripts/qeltrion-qemu-smoke
           dash -n build/live/auto/config
