@@ -47,9 +47,11 @@ class QemuSmokeTests(unittest.TestCase):
         qemu.write_text("#!/bin/sh\n" + body + "\n", encoding="utf-8")
         qemu.chmod(0o755)
 
-    def _run(self):
+    def _run(self, expect_lightdm=False):
         env = os.environ.copy()
         env["PATH"] = str(self.bin) + os.pathsep + env.get("PATH", "")
+        if expect_lightdm:
+            env["QELTRION_EXPECT_LIGHTDM"] = "1"
         return subprocess.run(
             ["/bin/sh", str(SCRIPT), str(self.iso), str(self.log)],
             text=True,
@@ -68,6 +70,25 @@ class QemuSmokeTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("PASS", result.stdout)
         self.assertIn("Serial Getty", self.log.read_text(encoding="utf-8"))
+
+
+    def test_desktop_mode_does_not_pass_on_console_getty_alone(self):
+        self._write_qemu(
+            "printf '%s\\n' 'systemd[1]: Started Serial Getty on ttyS0.'\\n"
+            "sleep 5"
+        )
+        result = self._run(expect_lightdm=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("LightDM", result.stderr)
+
+    def test_desktop_mode_passes_when_lightdm_service_starts(self):
+        self._write_qemu(
+            "printf '%s\\n' 'systemd[1]: Started Light Display Manager.'\\n"
+            "sleep 5"
+        )
+        result = self._run(expect_lightdm=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("LightDM", result.stdout)
 
     def test_fails_when_qemu_exits_before_readiness_marker(self):
         self._write_qemu("printf '%s\\n' 'Kernel panic - not syncing' >&2\nexit 1")
