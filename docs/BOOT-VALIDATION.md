@@ -10,11 +10,13 @@ This workflow validates the Live ISO through its firmware boot path. It suppleme
 
 Neither firmware test passes `-kernel` or `-initrd`. The script first inspects the El Torito catalog with xorriso and records the report.
 
+The first real BIOS/UEFI artifact showed that Debian Live's default ISOLINUX menu waits indefinitely (`timeout 0`). The validator now captures the bootloader screen and sends an explicit virtual Enter key through the QEMU monitor after a short firmware settle period. This is ordinary keyboard input to the firmware-loaded boot menu; it does not bypass the bootloader. The input command and whether QEMU accepted it are recorded per firmware path.
+
 ## Serial readiness and safety
 
 The validation build sets `QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE=1`. This adds a serial console and verbose systemd status to that **validation ISO only**, so the guest can expose a deterministic serial login marker. The default `build/live/auto/config` behavior does not add the serial-console arguments.
 
-The host attaches no writable guest disk and no network interface. No guest commands are executed by the validator. The serial logs and QEMU monitor screenshots are saved as artifacts.
+The host attaches no writable guest disk and no network interface. The validator sends only the boot-menu Enter key; it does not inject shell commands. The serial logs, monitor input record, and QEMU monitor PPM screenshots are saved as artifacts. Screenshot success is determined from the actual PPM file header and size, not a fixed English response string from QEMU.
 
 ## Result semantics
 
@@ -40,4 +42,4 @@ python3 scripts/qeltrion-boot-validation.py path/to/live-image-amd64.hybrid.iso 
 
 For a Desktop image, add `--desktop`. Adjust the timeout with `QELTRION_BOOT_TIMEOUT_SECONDS` (default: 150 seconds) and the post-login screenshot delay with `QELTRION_DESKTOP_SETTLE_SECONDS` (default: 25 seconds).
 
-The output directory contains the El Torito report, per-firmware serial and QEMU logs, command lines, machine-readable JSON results, status files, screenshots where capture succeeds, and `SUMMARY.txt`.
+The output directory contains the El Torito report, per-firmware serial and QEMU logs, command lines, boot-menu input records, machine-readable JSON results, status files, validated PPM screenshots where capture succeeds, and `SUMMARY.txt`.
