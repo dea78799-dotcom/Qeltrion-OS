@@ -283,6 +283,7 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.assertIn("ovmf", workflow)
         self.assertIn("python3 /workspace/scripts/qeltrion-boot-validation.py", workflow)
         self.assertIn("QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE=1", workflow)
+        self.assertNotIn("QELTRION_EXPECT_LIGHTDM=1", workflow)
         self.assertIn("/artifacts/boot-validation", workflow)
     def test_failed_build_still_uploads_diagnostic_artifacts(self):
         workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
