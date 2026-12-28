@@ -16,44 +16,44 @@ class BootValidationContractTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = pathlib.Path(temporary.name)
-            fake_bin = root / "bin"
-            fake_bin.mkdir()
-            qemu = fake_bin / "qemu-system-x86_64"
-            qemu.write_text(
-                "#!/bin/sh\n"
-                "serial=\n"
-                "while [ \"$#\" -gt 0 ]; do\n"
-                "  if [ \"$1\" = \"-serial\" ]; then serial=${2#file:}; shift 2; else shift; fi\n"
-                "done\n"
-                "if [ \"$QELTRION_FAKE_READY\" = \"1\" ]; then printf 'Started Serial Getty on ttyS0\\n' > \"$serial\"; fi\n"
-                "exec sleep 30\n",
-                encoding="utf-8",
-            )
-            qemu.chmod(0o755)
-            iso = root / "live.iso"
-            iso.write_bytes(b"fake ISO fixture")
-            evidence = root / "evidence"
-            env = os.environ.copy()
-            env.update({
-                "PATH": f"{fake_bin}:/usr/bin:/bin",
-                "QELTRION_FAKE_READY": "1" if ready else "0",
-                "QELTRION_BOOT_TIMEOUT_SECONDS": timeout,
-            })
-            if uefi:
-                code = root / "OVMF_CODE.fd"
-                variables = root / "OVMF_VARS.fd"
-                code.write_bytes(b"OVMF CODE fixture")
-                variables.write_bytes(b"OVMF VARS fixture")
-                env["QELTRION_OVMF_CODE"] = str(code)
-                env["QELTRION_OVMF_VARS"] = str(variables)
-            result = subprocess.run(
-                ["sh", str(RUNNER), mode, str(iso), str(evidence)],
-                env=env,
-                text=True,
-                capture_output=True,
-                timeout=10,
-            )
-            return result, evidence
+        fake_bin = root / "bin"
+        fake_bin.mkdir()
+        qemu = fake_bin / "qemu-system-x86_64"
+        qemu.write_text(
+            "#!/bin/sh\n"
+            "serial=\n"
+            "while [ \"$#\" -gt 0 ]; do\n"
+            "  if [ \"$1\" = \"-serial\" ]; then serial=${2#file:}; shift 2; else shift; fi\n"
+            "done\n"
+            "if [ \"$QELTRION_FAKE_READY\" = \"1\" ]; then printf 'Started Serial Getty on ttyS0\\n' > \"$serial\"; fi\n"
+            "exec sleep 30\n",
+            encoding="utf-8",
+        )
+        qemu.chmod(0o755)
+        iso = root / "live.iso"
+        iso.write_bytes(b"fake ISO fixture")
+        evidence = root / "evidence"
+        env = os.environ.copy()
+        env.update({
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+            "QELTRION_FAKE_READY": "1" if ready else "0",
+            "QELTRION_BOOT_TIMEOUT_SECONDS": timeout,
+        })
+        if uefi:
+            code = root / "OVMF_CODE.fd"
+            variables = root / "OVMF_VARS.fd"
+            code.write_bytes(b"OVMF CODE fixture")
+            variables.write_bytes(b"OVMF VARS fixture")
+            env["QELTRION_OVMF_CODE"] = str(code)
+            env["QELTRION_OVMF_VARS"] = str(variables)
+        result = subprocess.run(
+            ["sh", str(RUNNER), mode, str(iso), str(evidence)],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=10,
+        )
+        return result, evidence
 
     def test_bios_runner_records_pass_only_after_guest_serial_readiness(self):
         result, evidence = self._run_fake_qemu("bios")
