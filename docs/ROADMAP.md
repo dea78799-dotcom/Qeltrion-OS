@@ -102,10 +102,11 @@ Reliability, security evidence, and maintainability take priority over adding mo
 - [x] Add qeltrion-info to report OS identity, kernel, architecture, uptime, memory, and root filesystem capacity.
 - [x] Add qeltrion-processes for a read-only PID, process-name, state, and resident-memory inventory; do not expose command lines or environment variables.
 - [x] Add qeltrion-resources for CPU utilization, logical CPU count, load averages, RAM/swap, root filesystem capacity, and uptime, with a terminal watch mode.
-- [x] Confirm all 76 unit tests on Python 3.11, 3.12, and 3.13 (GitHub Actions run 52216785793).
+- [x] Confirm all 76 unit tests on Python 3.11, 3.12, and 3.13 (GitHub Actions run [52217602980](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52217602980)).
 - [x] Verify the Qeltrion utility scripts and identity metadata inside the generated Console SquashFS and pass the QEMU boot smoke test (run 52211960751).
 - [x] Add an opt-in graphical Live ISO package variant using Xfce, X.Org, and LightDM; keep the default Console package set unchanged.
-- [ ] Complete hosted Desktop ISO build and verify LightDM startup in QEMU; current build run [52216780441](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52216780441) is still running.
+- [x] Build the first opt-in Desktop ISO and verify the graphical packages inside SquashFS (run [52214662275](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52214662275)).
+- [ ] Run the updated manual Desktop workflow with the LightDM startup marker enabled; the new check is ready on `main` but has not yet been dispatched.
 - [ ] Capture and inspect a QEMU display screenshot to confirm the LightDM greeter is visible.
 - [ ] Verify an unprivileged Xfce session, keyboard/pointer, display resolution, and recovery through a TTY in QEMU and on physical amd64 hardware.
 - [ ] Design and implement Qeltrion-specific theme, desktop defaults, application launcher, and graphical Control Center after the desktop baseline is validated.
