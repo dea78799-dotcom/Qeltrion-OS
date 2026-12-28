@@ -94,5 +94,7 @@ The source CI workflow does not build the ISO. A separate workflow, `.github/wor
 - [x] GitHub Actions matrix passed on Python 3.11, 3.12, and 3.13; both shell syntax checks passed.
 - [x] Rebuilt ISO containing the audit utility booted in QEMU.
 - [x] Audit utility executed inside the rebuilt Live image as root and reported `SUMMARY: PASS`.
+- [x] First GitHub-hosted ISO artifact created; SHA-256 verification succeeded.
+- [ ] Headless QEMU serial-getty smoke test passes on the latest builder revision.
 
 The prototype is still experimental. No complete security assessment has been performed, and this is not a supported production release.
