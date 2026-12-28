@@ -12,7 +12,7 @@ This directory contains the experimental Debian Live build configuration.
 - Booted to a live-user console in QEMU
 - Read-only Qeltrion audit utility included in the rebuilt Live filesystem and executed successfully as root in QEMU
 - Qeltrion 0.1 identity metadata and the read-only Audit, Time, Battery, Applications, Control Center, System Information, Process Inventory, and Resource Monitor utilities are staged by the current build configuration
-- The optional Desktop package manifest is isolated from the default Console variant; graphical login/session verification is pending
+- The optional Desktop package manifest is isolated from the default Console variant; hosted QEMU confirmed LightDM service startup, while greeter visibility and the Xfce session remain unverified
 
 This is a build prototype, not a supported Qeltrion release.
 
@@ -81,7 +81,7 @@ A successful `SUMMARY: PASS` means the available collectors completed without wa
 
 The workflow at `.github/workflows/ci.yml` runs automatically for pull requests and pushes to the main branch; it can also be started manually with `workflow_dispatch`. It runs the unit tests on Python 3.11, 3.12, and 3.13, and validates all project shell scripts and the Live-build configuration with `dash -n`.
 
-The source CI workflow does not build the ISO. A separate workflow, `.github/workflows/build-live-image.yml`, builds inside a Debian Trixie container, verifies the Qeltrion utilities and identity in SquashFS, then boots the kernel/initramfs in headless QEMU. The optional Desktop build additionally checks for Xfce, X.Org, and LightDM packages and waits for the LightDM service-start marker in the guest serial log. This marker proves service startup only; it does not prove that the greeter is visible or that an Xfce session works. The direct-kernel test bypasses BIOS/UEFI and the ISO bootloader menu. Latest source CI [52216785793](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52216785793) passed 76 tests on Python 3.11, 3.12, and 3.13. The first opt-in Desktop ISO build succeeded in [52214662275](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52214662275) and verified the desktop packages inside SquashFS. That earlier run used the serial-getty smoke check; the updated manual workflow on `main` now requires a LightDM service-start marker for Desktop builds. This newer check still needs a manual Desktop workflow run.
+The source CI workflow does not build the ISO. A separate workflow, `.github/workflows/build-live-image.yml`, builds inside a Debian Trixie container, verifies the Qeltrion utilities and identity in SquashFS, then boots the kernel/initramfs in headless QEMU. The optional Desktop build additionally checks for Xfce, X.Org, and LightDM packages and waits for the LightDM service-start marker in the guest serial log. This marker proves service startup only; it does not prove that the greeter is visible or that an Xfce session works. The direct-kernel test bypasses BIOS/UEFI and the ISO bootloader menu. Latest source CI [52294157537](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52294157537) passed 79 tests on Python 3.11, 3.12, and 3.13. Hosted Desktop run [52291956484](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52291956484) verified the Xfce, X.Org, LightDM, and GTK greeter packages in SquashFS and observed the LightDM service-start marker after 60 seconds in QEMU. This proves service startup only: the greeter has not been visually inspected and an Xfce user session has not been verified. The smoke harness boots the kernel and initramfs extracted from the ISO, so it bypasses firmware and the ISO bootloader menu. The workflow now retains build/QEMU logs for upload after a failed build or smoke test; two regression tests cover that behavior.
 
 ## Current validation status
 
@@ -94,11 +94,12 @@ The source CI workflow does not build the ISO. A separate workflow, `.github/wor
 - [x] Qeltrion 0.1 identity hook and ISO metadata staging added.
 - [x] Read-only Time, Battery, Applications, Control Center, System Information, Process Inventory, and Resource Monitor utilities added with fixture tests and Live image staging.
 - [x] `auto/config` stages the audit into the Live filesystem.
-- [x] All 76 unit tests pass on Python 3.11, 3.12, and 3.13 in CI run [52216785793](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52216785793).
+- [x] All 79 unit tests pass on Python 3.11, 3.12, and 3.13 in CI run [52294157537](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52294157537).
 - [x] Rebuilt ISO containing the audit utility booted in QEMU.
 - [x] Audit utility executed inside the rebuilt Live image as root and reported `SUMMARY: PASS`.
 - [x] First GitHub-hosted ISO artifact created; SHA-256 verification succeeded.
 - [x] Hosted headless QEMU smoke test reached the Live userspace serial login prompt (run 52196474743).
+- [x] Hosted Desktop build verified desktop packages and LightDM service startup in QEMU (run [52291956484](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52291956484)); greeter and Xfce session remain unverified.
 
 The prototype is still experimental. No complete security assessment has been performed, and this is not a supported production release.
 
