@@ -96,7 +96,10 @@ Reliability, security evidence, and maintainability take priority over adding mo
 ### Current command-line system utilities
 
 - [x] Add qeltrion-battery to report battery state and external power using Linux power-supply sysfs.
-- [x] Add qeltrion-apps to list visible installed desktop application entries without launching them.\n- [x] Add qeltrion-control as a terminal menu for Battery, Applications, Time, System Information, and read-only Audit utilities.\n- [x] Add qeltrion-info to report OS identity, kernel, architecture, uptime, memory, and root filesystem capacity.
+- [x] Add qeltrion-apps to list visible installed desktop application entries without launching them.
+- [x] Add qeltrion-control as a terminal menu for Battery, Applications, Time, System Information, Process Inventory, and read-only Audit utilities.
+- [x] Add qeltrion-info to report OS identity, kernel, architecture, uptime, memory, and root filesystem capacity.
+- [x] Add qeltrion-processes for a read-only PID, process-name, state, and resident-memory inventory; do not expose command lines or environment variables.
 - [ ] Confirm all 61 unit tests on Python 3.11, 3.12, and 3.13.
 - [ ] Verify Battery, Applications, Control Center, System Information, and Process Inventory inside the generated SquashFS and repeat the QEMU boot test.
 - [ ] Choose and implement a desktop environment and graphical application launcher; this is separate from the text-mode inventory command.
