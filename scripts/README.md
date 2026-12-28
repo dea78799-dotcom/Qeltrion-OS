@@ -54,7 +54,7 @@ Run the standard-library test suite from the repository root:
 python3 -m unittest discover -s tests -v
 ~~~
 
-The 27 tests use temporary fixture files and stub commands. They cover credential/hash redaction, safe and unsafe APT configuration, APT source authentication-bypass options in both traditional and deb822 formats, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, read-only command use, Live-build staging, Qeltrion identity behavior, clock status, timestamp differences, and QEMU smoke-helper behavior.
+The 39 tests use temporary fixture files and stub commands. They cover credential/hash redaction, safe and unsafe APT configuration, APT source authentication-bypass options in both traditional and deb822 formats, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, read-only command use, Live-build staging, Qeltrion identity behavior, clock status, timestamp differences, battery sysfs reporting, desktop-entry filtering, Live-build staging, and QEMU smoke-helper behavior.
 
 The utility has been executed inside the rebuilt QEMU Live image. Running it with administrative privileges completed with `SUMMARY: PASS`. This confirms that the available collectors completed; it is not a security score, vulnerability scan, or proof of an effective firewall policy. The full inventory report has not yet been archived as a project evidence artifact.
 
@@ -105,3 +105,26 @@ Run the fixture tests with:
 ~~~sh
 python3 -m unittest tests.test_time -v
 ~~~
+
+
+## Qeltrion Battery
+
+The read-only `qeltrion-battery` command reports battery capacity and status from Linux power-supply sysfs entries, and whether an external AC/USB power source is connected.
+
+~~~sh
+qeltrion-battery status
+~~~
+
+It reads `/sys/class/power_supply`; systems without a battery report that no battery was detected. The command does not change power profiles, charging limits, firmware settings, or hardware state. A fixture-only `QELTRION_POWER_SUPPLY_ROOT` environment variable is used by tests.
+
+## Qeltrion Applications
+
+The read-only `qeltrion-apps` command lists visible desktop application entries from `/usr/share/applications`.
+
+~~~sh
+qeltrion-apps list
+~~~
+
+Only `.desktop` entries with `Type=Application` and a visible `Name=` are listed. Entries marked `Hidden=true` or `NoDisplay=true` are omitted. The command never executes or evaluates a desktop entry's `Exec=` field. The inventory may be empty in the current minimal text-console image because no desktop environment or application collection is installed. A fixture-only `QELTRION_APPLICATIONS_DIR` environment variable is used by tests.
+
+These commands provide text-console diagnostics, not a graphical battery indicator or application launcher. A desktop shell and graphical application menu remain future design work.
