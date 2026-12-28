@@ -83,14 +83,14 @@ show_status() {
     MEMINFO=$PROC_ROOT/meminfo
     if [ -r "$MEMINFO" ]; then
         awk '
-            /^MemTotal:/ { total = $2 }
-            /^MemAvailable:/ { available = $2 }
-            /^SwapTotal:/ { swap_total = $2 }
-            /^SwapFree:/ { swap_free = $2 }
+            /^MemTotal:/ { total = $2; have_total = 1 }
+            /^MemAvailable:/ { available = $2; have_available = 1 }
+            /^SwapTotal:/ { swap_total = $2; have_swap_total = 1 }
+            /^SwapFree:/ { swap_free = $2; have_swap_free = 1 }
             END {
-                if (total > 0) {
+                if (have_total && total > 0) {
                     printf "Memory total: %.2f GiB\n", total / 1048576
-                    if (available >= 0 && available <= total) {
+                    if (have_available && available <= total) {
                         printf "Memory available: %.2f GiB\n", available / 1048576
                         printf "Memory used: %.2f GiB\n", (total - available) / 1048576
                     } else {
@@ -102,7 +102,7 @@ show_status() {
                     print "Memory available: unavailable"
                     print "Memory used: unavailable"
                 }
-                if (swap_total >= 0 && swap_free >= 0 && swap_free <= swap_total) {
+                if (have_swap_total && have_swap_free && swap_free <= swap_total) {
                     printf "Swap total: %.2f MiB\n", swap_total / 1024
                     printf "Swap used: %.2f MiB\n", (swap_total - swap_free) / 1024
                 } else {
