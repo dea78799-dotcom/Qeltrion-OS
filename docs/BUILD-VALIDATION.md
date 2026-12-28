@@ -53,6 +53,22 @@ Observed audit behavior:
 
 The report's PASS status means the available inventory collectors completed without warnings. It is not a security assessment, vulnerability scan, or proof that the image is secure.
 
+## First GitHub-hosted ISO build
+
+The first hosted build completed successfully on 2026-12-28 using GitHub Actions run [52194664119](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52194664119), source commit `e477edb61d02204ab2aea86fc248a8ecf1cedf15`.
+
+- Build container: `debian:trixie`
+- `live-build`: `20250505+deb13u1`
+- `debootstrap`: `1.0.141`
+- Architecture: `amd64`
+- ISO size: `364904448` bytes
+- ISO SHA-256: `62ebcbb4fcb6bddcbdebe01165676a8959d615e6f180629439a34d9362c8418f`
+- Artifact: `qeltrion-live-amd64-e477edb61d02204ab2aea86fc248a8ecf1cedf15` (GitHub artifact ID `18009761922`)
+
+The artifact contained the ISO, `SHA256SUMS`, `BUILD-INFO.txt`, the package inventory, the build log, and `AUDIT-INTEGRATION.txt`. The SquashFS listing confirmed `/usr/local/bin/qeltrion-audit` was present with executable permissions. The downloaded artifact's checksum was independently verified against `SHA256SUMS` and matched.
+
+This first hosted run occurred before the QEMU serial-boot step was added to the builder. The automated QEMU smoke test is tracked separately in the workflow's latest revision.
+
 ## Automated CI validation
 
 The repository now contains `.github/workflows/ci.yml`. GitHub Actions ran the workflow on the audit feature branch for both push and pull-request events. Each run completed successfully with three matrix jobs:
