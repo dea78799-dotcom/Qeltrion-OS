@@ -9,7 +9,7 @@
 
 Qeltrion's intended outcome is an independently developed operating system with its own kernel and system architecture, not a Debian respin. A Debian Live image is useful as a reproducible build and inspection environment, but it does not satisfy the product goal by itself.
 
-The uploaded SyntraOS Git bundle was reviewed as an architectural reference. Its documents describe a custom microkernel, platform-specific boot and CPU code, memory and process management, IPC, hardware drivers, system services, an application runtime, and a native UI. Its repository also demonstrates a modular CMake project, host-side unit tests, ARM64 cross-builds, and QEMU serial testing. This is a reference for architecture and engineering workflow only.
+The uploaded SyntraOS Git bundle was reviewed as an architectural reference. Its documents describe a custom microkernel, platform-specific boot and CPU code, memory and process management, IPC, hardware drivers, system services, an application runtime, and a native UI. Its repository also demonstrates a modular CMake project, host-side unit tests, ARM64 cross-builds, and QEMU serial testing. Qeltrion starts with a small Makefile and standard-library Python tests; CMake/CTest can be evaluated when subsystem count warrants it. This is a reference for architecture and engineering workflow only.
 
 The SyntraOS bundle's LICENSE states that its license terms are still under consideration. Qeltrion will not copy, vendor, or derive source code from that repository unless its reuse terms are clarified. Qeltrion will implement its own code and tests.
 
