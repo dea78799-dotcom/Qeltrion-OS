@@ -13,7 +13,7 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 - [ ] Review and approve the foundation documents.
 
 ## Phase 1 — Reproducible Linux image prototype
-**Status:** Hosted ISO build and headless QEMU boot-to-login validation succeeded; source CI is green.
+**Status:** Console ISO build, SquashFS integration checks, and headless QEMU serial-login validation succeeded in hosted GitHub Actions run [52211960751](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52211960751); source CI is green.
 
 - [x] Compare Debian Stable and Testing.
 - [x] Select Debian 13 Trixie Stable; see [ADR 0001](decisions/0001-debian-base.md).
@@ -32,7 +32,7 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 **Exit criteria:** Another developer can reproduce and boot a functionally equivalent test image, with automated checks and inspectable build inputs.
 
 ## Phase 2 — Qeltrion identity and security baseline
-**Status:** Qeltrion 0.1 identity, read-only Audit, clock, battery, application inventory, system information, process inventory, and resource monitor are implemented in source. The expanded 74-test suite passed on Python 3.11, 3.12, and 3.13 in GitHub Actions run 52212316726, including optional desktop variant staging and validation. The matching branded Live ISO and QEMU verification are still in progress. Partial APT policy checks are implemented; repository trust, package provenance, and verified NTP configuration remain pending.
+**Status:** Qeltrion 0.1 identity and the read-only Audit, clock, battery, application inventory, system information, process inventory, and resource monitor are integrated into the Console ISO. The hosted image passed SquashFS utility/identity checks and the QEMU serial-login smoke test in run [52211960751](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52211960751). Source CI passed all 74 tests on Python 3.11, 3.12, and 3.13 in run [52212464397](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52212464397). Partial APT policy checks are implemented; repository trust, package provenance, and verified NTP configuration remain pending.
 
 - [x] Define Qeltrion 0.1 prototype identity and release naming while clearly identifying Debian 13 Trixie as the base.
 - [x] Implement a small, reviewable Live-build identity hook for `/etc/os-release`, hostname, console banners, and ISO metadata.
@@ -45,7 +45,7 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 - [x] Add fixture coverage for safe/insecure APT configuration, source overrides, and credential non-disclosure.
 - [x] Verify the 70-test source suite on Python 3.11, 3.12, and 3.13 in GitHub Actions (run 52211342255).
 - [x] Verify the expanded 74-test suite, including optional desktop variant staging and validation, on Python 3.11, 3.12, and 3.13 (run 52212316726).
-- [ ] Complete the branded utilities image build, verify every Qeltrion utility and identity metadata inside SquashFS, and repeat the QEMU boot test.
+- [x] Build the branded Console ISO, verify Qeltrion utility scripts and identity metadata inside SquashFS, and pass the hosted QEMU serial-login smoke test (run 52211960751).
 - [ ] Archive a complete audit report from the current APT-aware image and assess package, service, account, and source findings.
 - [ ] Extend the read-only Audit gradually: verify the official Debian repository allowlist, `Signed-By` keyring presence, and package-source evidence. Keep key trust and package provenance claims conservative until independently verified.
 - [ ] Document and test privilege, firewall, update, and privacy defaults.
@@ -103,5 +103,7 @@ Reliability, security evidence, and maintainability take priority over adding mo
 - [x] Add qeltrion-processes for a read-only PID, process-name, state, and resident-memory inventory; do not expose command lines or environment variables.
 - [x] Add qeltrion-resources for CPU utilization, logical CPU count, load averages, RAM/swap, root filesystem capacity, and uptime, with a terminal watch mode.
 - [x] Confirm all 74 unit tests on Python 3.11, 3.12, and 3.13 (GitHub Actions run 52212316726).
-- [ ] Verify Battery, Applications, Control Center, System Information, and Process Inventory inside the generated SquashFS and repeat the QEMU boot test.
-- [ ] Build and validate a separate graphical Live ISO prototype using the opt-in Xfce/LightDM package variant proposed in [ADR 0002](decisions/0002-desktop-environment.md).\n- [ ] Verify graphical login, unprivileged desktop session, keyboard/pointer, display resolution, and recovery through a TTY in QEMU and on physical amd64 hardware.\n- [ ] Design and implement Qeltrion-specific theme, desktop defaults, application launcher, and graphical Control Center after the desktop baseline is validated.
+- [x] Verify the Qeltrion utility scripts and identity metadata inside the generated Console SquashFS and pass the QEMU boot smoke test (run 52211960751).
+- [ ] Build and validate a separate graphical Live ISO prototype using the opt-in Xfce/LightDM package variant proposed in [ADR 0002](decisions/0002-desktop-environment.md).
+- [ ] Verify graphical login, unprivileged desktop session, keyboard/pointer, display resolution, and recovery through a TTY in QEMU and on physical amd64 hardware.
+- [ ] Design and implement Qeltrion-specific theme, desktop defaults, application launcher, and graphical Control Center after the desktop baseline is validated.
