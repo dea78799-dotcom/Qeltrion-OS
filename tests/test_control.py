@@ -61,7 +61,7 @@ class QeltrionControlTests(unittest.TestCase):
         self.assertIn("qeltrion-processes called: list", result.stdout)
 
     def test_menu_dispatches_resource_monitor_status(self):
-        result = self._run("7\\n0\\n")
+        result = self._run("7\n0\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("qeltrion-resources called: status", result.stdout)
 
