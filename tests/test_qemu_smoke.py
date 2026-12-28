@@ -42,6 +42,12 @@ class QemuBootSmokeTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("PASS: Qeltrion ARM64 boot marker observed", result.stdout)
 
+    def test_accepts_serial_crlf_line_endings(self):
+        self.write_qemu('printf "QELTRION_BOOT_OK\\r\\n"\\nexec sleep 5')
+        result = self.run_smoke()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("PASS: Qeltrion ARM64 boot marker observed", result.stdout)
+
     def test_fails_when_qemu_never_emits_boot_marker(self):
         self.write_qemu('printf "%s\\n" "Qeltrion kernel started"\nexec sleep 5')
         result = self.run_smoke()
