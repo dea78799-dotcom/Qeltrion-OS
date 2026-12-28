@@ -54,7 +54,7 @@ Run the standard-library test suite from the repository root:
 python3 -m unittest discover -s tests -v
 ~~~
 
-The 44 tests use temporary fixture files and stub commands. They cover credential/hash redaction, safe and unsafe APT configuration, APT source authentication-bypass options in both traditional and deb822 formats, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, read-only command use, Live-build staging, Qeltrion identity behavior, clock status, timestamp differences, battery sysfs reporting, desktop-entry filtering, Live-build staging, and QEMU smoke-helper behavior.
+The 52 tests use temporary fixture files and stub commands. They cover credential/hash redaction, safe and unsafe APT configuration, APT source authentication-bypass options in both traditional and deb822 formats, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, read-only command use, Live-build staging, Qeltrion identity behavior, clock status, timestamp differences, battery sysfs reporting, desktop-entry filtering, Live-build staging, and QEMU smoke-helper behavior.
 
 The utility has been executed inside the rebuilt QEMU Live image. Running it with administrative privileges completed with `SUMMARY: PASS`. This confirms that the available collectors completed; it is not a security score, vulnerability scan, or proof of an effective firewall policy. The full inventory report has not yet been archived as a project evidence artifact.
 
@@ -145,3 +145,16 @@ Menu actions:
 - System inventory via `qeltrion-audit`.
 
 The menu checks whether each utility is installed before invoking it, reports unavailable commands, and continues after a utility returns a non-zero status. It does not elevate privileges, install packages, change settings, or launch desktop applications. It is a text menu, not a graphical desktop shell.
+
+
+## Qeltrion System Information
+
+The read-only `qeltrion-info` command displays a concise system overview:
+
+~~~sh
+qeltrion-info status
+~~~
+
+It reports distribution name/version, operating-system type, kernel release, architecture, uptime, total/available memory, and root filesystem capacity. Values are read from `/etc/os-release`, `uname`, `/proc/uptime`, `/proc/meminfo`, and `df`. Missing data is reported as unavailable or unknown. It does not change system settings or collect process command lines, environment variables, or personal files.
+
+The `QELTRION_ROOT` environment variable is intended for isolated fixture tests; normal use reads the running system root.
