@@ -124,6 +124,27 @@ class LiveBuildConfigTests(unittest.TestCase):
             )
             self.assertTrue(installed.stat().st_mode & 0o111, name)
 
+    def test_auto_config_installs_executable_system_information(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = self.repo / "scripts/qeltrion-info"
+        installed = (
+            self.repo
+            / "build/live/config/includes.chroot/usr/local/bin/qeltrion-info"
+        )
+        self.assertTrue(installed.is_file())
+        self.assertEqual(
+            installed.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+        self.assertTrue(installed.stat().st_mode & 0o111)
+
+    def test_auto_config_fails_when_system_information_source_is_missing(self):
+        (self.repo / "scripts/qeltrion-info").unlink()
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("system information", result.stderr.lower())
+
     def test_auto_config_installs_executable_control_center(self):
         result = self._run_config()
         self.assertEqual(result.returncode, 0, result.stderr)
