@@ -17,9 +17,9 @@ Qeltrion does not currently claim to be equivalent or superior to Kali Linux. Th
 
 ## First prototype
 
-The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)**. Its minimal ISO-hybrid image boots to a live-user text console. The read-only audit utility is staged into the Live filesystem and was run inside a rebuilt QEMU image; its root execution completed with `SUMMARY: PASS`.
+The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)**. Its minimal ISO-hybrid image boots to a live-user text console. The read-only audit utility is staged into the Live filesystem and was run inside a rebuilt QEMU image; its root execution completed with `SUMMARY: PASS`. A separate draft feature adds the Qeltrion 0.1 OS identity, hostname, login banners, and branded ISO metadata; validation of the resulting image is still pending.
 
-GitHub Actions runs the fixture-based Python test suite on Python 3.11, 3.12, and 3.13, and checks both POSIX shell scripts. The GitHub-hosted Live ISO builder has completed its first build successfully. It created an amd64 ISO, verified the audit utility inside SquashFS, and uploaded the image with a SHA-256 checksum and build evidence. A headless QEMU serial-boot check has now been added to the builder and is undergoing its first hosted validation.
+GitHub Actions runs the fixture-based Python test suite on Python 3.11, 3.12, and 3.13, and checks the project shell scripts and Live-build configuration. The GitHub-hosted Live ISO builder has completed its first build successfully. It created an amd64 ISO, verified the audit utility inside SquashFS, and uploaded the image with a SHA-256 checksum and build evidence. The identity branch extends that workflow to verify Qeltrion's OS metadata and console identity. A headless QEMU serial-boot check has now been added to the builder and is undergoing its first hosted validation.
 
 The image currently has no desktop environment, installer, Qeltrion-specific hardening profile, or curated defensive tool collection. The audit report is an inventory, not a security assessment.
 
