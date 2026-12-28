@@ -9,6 +9,7 @@ on:
     paths:
       - ".github/workflows/build-live-image.yml"
       - "build/live/**"
+      - "build/variants/**"
       - "scripts/qeltrion-audit"
       - "scripts/qeltrion-identity"
       - "scripts/qeltrion-time"
@@ -20,6 +21,15 @@ on:
       - "scripts/qeltrion-resources"
       - "scripts/qeltrion-qemu-smoke"
   workflow_dispatch:
+    inputs:
+      variant:
+        description: "Build the console image or optional graphical desktop prototype"
+        type: choice
+        required: true
+        default: console
+        options:
+          - console
+          - desktop
 
 permissions:
   contents: read
@@ -39,6 +49,8 @@ jobs:
 
       - name: Build inside a privileged Debian Trixie container
         shell: bash
+        env:
+          QELTRION_DESKTOP_VARIANT: ${{ github.event_name == 'workflow_dispatch' && inputs.variant == 'desktop' && '1' || '0' }}
         run: |
           set -Eeuo pipefail
           mkdir -p "${RUNNER_TEMP}/qeltrion-artifacts"
@@ -67,6 +79,10 @@ jobs:
               cd /workspace/build/live
               sh ./auto/config
 
+              if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
+                test -s config/package-lists/0100-qeltrion-desktop.list.chroot
+              fi
+
               test -x config/includes.chroot/usr/local/bin/qeltrion-audit
               test -x config/hooks/live/0100-qeltrion-identity.hook.chroot
               test -x config/includes.chroot/usr/local/bin/qeltrion-time
@@ -86,6 +102,22 @@ jobs:
               SQUASHFS=$(find binary -type f -name filesystem.squashfs -print -quit)
               test -n "$SQUASHFS"
               unsquashfs -ll "$SQUASHFS" > /tmp/qeltrion-squashfs-files.txt
+              if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
+                echo "P: Verifying optional graphical desktop packages in SquashFS."
+                unsquashfs -cat "$SQUASHFS" var/lib/dpkg/status > /artifacts/DPKG-STATUS.txt
+                for package in xfce4 xserver-xorg lightdm lightdm-gtk-greeter; do
+                  if ! awk -v wanted="$package" '
+                    $1 == "Package:" { package_name = $2 }
+                    $1 == "Status:" && package_name == wanted && $4 == "installed" { found = 1 }
+                    END { exit !found }
+                  ' /artifacts/DPKG-STATUS.txt; then
+                    printf "ERROR: Graphical desktop package is not installed: %s\\n" "$package" >&2
+                    exit 1
+                  fi
+                done
+                grep -F "usr/bin/startxfce4" /tmp/qeltrion-squashfs-files.txt > /artifacts/XFCE-SESSION-INTEGRATION.txt
+                grep -F "usr/sbin/lightdm" /tmp/qeltrion-squashfs-files.txt > /artifacts/LIGHTDM-INTEGRATION.txt
+              fi
               echo "P: Verifying Qeltrion utilities inside SquashFS."
               grep -F "usr/local/bin/qeltrion-audit" /tmp/qeltrion-squashfs-files.txt \
                 > /artifacts/AUDIT-INTEGRATION.txt
@@ -169,7 +201,7 @@ jobs:
       - name: Upload ISO and build evidence
         uses: actions/upload-artifact@v7
         with:
-          name: qeltrion-live-amd64-${{ github.sha }}
+          name: qeltrion-live-amd64-${{ github.sha }}-${{ github.event_name == 'workflow_dispatch' && inputs.variant || 'console' }}
           path: ${{ runner.temp }}/qeltrion-artifacts/
           if-no-files-found: error
           retention-days: 3
