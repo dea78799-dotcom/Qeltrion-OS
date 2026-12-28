@@ -1,8 +1,10 @@
 # Optional graphical prototype: Xfce on X.Org with LightDM.
-# This list is staged only when QELTRION_DESKTOP_VARIANT=1.
+# x11-utils and xterm are included for the CI-only interactive desktop check.
 dbus-x11
 lightdm
 lightdm-gtk-greeter
 thunar
 xfce4
 xserver-xorg
+x11-utils
+xterm

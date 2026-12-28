@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Qeltrion Desktop Validation
+Comment=CI-only X.Org, Xfce panel and terminal smoke validation
+Exec=/usr/local/libexec/qeltrion-desktop-validation
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

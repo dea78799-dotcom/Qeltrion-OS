@@ -1,0 +1,53 @@
+#!/bin/sh
+set -eu
+
+TAG=qeltrion-desktop-validation
+TIMEOUT=${QELTRION_DESKTOP_SESSION_TIMEOUT_SECONDS:-120}
+TERMINAL_PROOF=/tmp/qeltrion-terminal-launch.ok
+
+report() {
+    logger -t "$TAG" -- "$1" || true
+}
+fail() {
+    report "QELTRION_DESKTOP_VALIDATION_FAIL: $1"
+    exit 1
+}
+
+case "$TIMEOUT" in ''|*[!0-9]*) fail "invalid session timeout" ;; esac
+[ "$TIMEOUT" -gt 0 ] || fail "session timeout must be positive"
+
+elapsed=0
+while [ "$elapsed" -lt "$TIMEOUT" ]; do
+    if [ -n "${DISPLAY:-}" ] && command -v xdpyinfo >/dev/null 2>&1 \
+        && xdpyinfo >/dev/null 2>&1 \
+        && pgrep -x xfce4-session >/dev/null 2>&1 \
+        && pgrep -x lightdm >/dev/null 2>&1; then
+        break
+    fi
+    sleep 1
+    elapsed=$((elapsed + 1))
+done
+
+[ -n "${DISPLAY:-}" ] || fail "DISPLAY is not set"
+xdpyinfo >/dev/null 2>&1 || fail "X.Org display is not responding"
+pgrep -x xfce4-session >/dev/null 2>&1 || fail "xfce4-session is not running"
+pgrep -x xfce4-panel >/dev/null 2>&1 || fail "xfce4-panel is not running"
+pgrep -x lightdm >/dev/null 2>&1 || fail "LightDM is not running"
+report "QELTRION_DESKTOP_XORG_PASS"
+report "QELTRION_DESKTOP_XFCE_SESSION_PASS"
+report "QELTRION_DESKTOP_PANEL_PASS"
+
+rm -f "$TERMINAL_PROOF"
+xterm -title "Qeltrion Desktop Validation" -e sh -c 'printf "terminal-ok\n" > /tmp/qeltrion-terminal-launch.ok; sleep 20' >/dev/null 2>&1 &
+terminal_pid=$!
+trap 'kill "$terminal_pid" 2>/dev/null || true' EXIT HUP INT TERM
+
+elapsed=0
+while [ "$elapsed" -lt 15 ] && [ ! -s "$TERMINAL_PROOF" ]; do
+    sleep 1
+    elapsed=$((elapsed + 1))
+done
+[ -s "$TERMINAL_PROOF" ] || fail "xterm did not launch its terminal command"
+report "QELTRION_DESKTOP_TERMINAL_PASS"
+report "QELTRION_DESKTOP_VALIDATION_PASS"
+exit 0
