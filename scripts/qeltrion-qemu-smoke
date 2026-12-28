@@ -109,6 +109,9 @@ while [ "$elapsed" -lt "$BOOT_TIMEOUT" ]; do
             QEMU_STATUS=0
             wait "$QEMU_PID" || QEMU_STATUS=$?
             QEMU_PID=
+            if [ "$EXPECT_LIGHTDM" = "1" ]; then
+                fail "QEMU did not report LightDM startup (process exited with status $QEMU_STATUS)."
+            fi
             fail "QEMU did not reach the serial readiness marker (process exited with status $QEMU_STATUS)."
             ;;
     esac
