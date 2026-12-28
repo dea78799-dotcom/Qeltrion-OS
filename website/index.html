@@ -21,23 +21,27 @@
   <script src="./assets/app.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#top" data-vi="Bỏ qua điều hướng" data-en="Skip navigation">Bỏ qua điều hướng</a>
   <header class="topbar">
     <a class="brand" href="#top" aria-label="Qeltrion OS home">
       <img class="brand-logo" src="./assets/qeltrion-icon.svg" alt=""><span>QELTRION<span class="brand-muted"> / OS</span></span>
     </a>
-    <nav aria-label="Main navigation">
+    <nav id="site-nav" aria-label="Điều hướng chính">
       <a href="#about" data-vi="Giới thiệu" data-en="About">Giới thiệu</a>
       <a href="#engineering" data-vi="Kỹ thuật" data-en="Engineering">Kỹ thuật</a>
       <a href="#roadmap" data-vi="Lộ trình" data-en="Roadmap">Lộ trình</a>
       <a href="#audit" data-vi="Audit" data-en="Audit">Audit</a>
     </nav>
     <div class="top-actions">
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Mở menu điều hướng">
+        <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+      </button>
       <button class="lang-switch" id="lang-switch" type="button" aria-label="Switch language">EN</button>
       <a class="github-link" href="https://github.com/dea78799-dotcom/Qeltrion-OS" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
     </div>
   </header>
 
-  <main id="top">
+  <main id="top" tabindex="-1">
     <section class="hero section-wrap">
       <div class="hero-copy">
         <p class="eyebrow"><span class="status-dot"></span><span data-vi="DỰ ÁN HỆ ĐIỀU HÀNH ĐANG PHÁT TRIỂN" data-en="OPERATING SYSTEM IN DEVELOPMENT">DỰ ÁN HỆ ĐIỀU HÀNH ĐANG PHÁT TRIỂN</span></p>
@@ -49,7 +53,7 @@
         </div>
         <p class="hero-note" data-vi="Trạng thái: Experimental · Nền tảng: Debian 13 Trixie · Kiến trúc mục tiêu hiện tại: amd64" data-en="Status: Experimental · Base: Debian 13 Trixie · Current target architecture: amd64">Trạng thái: Experimental · Nền tảng: Debian 13 Trixie · Kiến trúc mục tiêu hiện tại: amd64</p>
       </div>
-      <div class="hero-visual" aria-label="Abstract Qeltrion system visualization">
+      <div class="hero-visual" role="img" aria-label="Qeltrion OS system illustration">
         <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
         <div class="core-symbol"><img src="./assets/qeltrion-icon.svg" alt="Qeltrion OS logo"><small>QELTRION</small></div>
         <div class="visual-label label-top">SYSTEM / 001</div>
@@ -80,10 +84,10 @@
       <div class="section-wrap">
         <div class="section-heading"><p class="eyebrow">§ 02 / ENGINEERING</p><h2 data-vi="Các lớp kỹ thuật" data-en="Engineering layers">Các lớp kỹ thuật</h2><p class="heading-note" data-vi="Những gì đã được triển khai hoặc đang được thiết kế — không phải danh sách tính năng đã phát hành." data-en="Implemented or designed components—not a list of released features.">Những gì đã được triển khai hoặc đang được thiết kế — không phải danh sách tính năng đã phát hành.</p></div>
         <div class="engineering-grid">
-          <article class="engineering-card"><span class="card-number">01</span><div class="card-icon">⌘</div><h3>Live image pipeline</h3><p data-vi="Cấu hình Debian Live Build, tạo ISO và lưu lại thông tin build." data-en="Debian Live Build configuration, ISO generation, and build provenance.">Cấu hình Debian Live Build, tạo ISO và lưu lại thông tin build.</p><span class="card-state state-done" data-vi="Đã kiểm chứng" data-en="Validated">Đã kiểm chứng</span></article>
-          <article class="engineering-card"><span class="card-number">02</span><div class="card-icon">◫</div><h3>QEMU boot validation</h3><p data-vi="Kiểm tra khởi động headless tới môi trường Live-user." data-en="Headless boot validation through to the Live-user environment.">Kiểm tra khởi động headless tới môi trường Live-user.</p><span class="card-state state-done" data-vi="Đã kiểm chứng" data-en="Validated">Đã kiểm chứng</span></article>
-          <article class="engineering-card"><span class="card-number">03</span><div class="card-icon">⌕</div><h3>Read-only Audit</h3><p data-vi="Thu thập thông tin hệ thống theo hướng chỉ đọc, có kiểm thử bằng fixtures." data-en="Read-only system inventory with fixture-based tests.">Thu thập thông tin hệ thống theo hướng chỉ đọc, có kiểm thử bằng fixtures.</p><span class="card-state state-progress" data-vi="Đang mở rộng" data-en="In progress">Đang mở rộng</span></article>
-          <article class="engineering-card"><span class="card-number">04</span><div class="card-icon">⛨</div><h3>Security baseline</h3><p data-vi="Thiết kế chính sách nguồn gói, quyền hạn, cập nhật và quyền riêng tư." data-en="Designing package-source, privilege, update, and privacy policies.">Thiết kế chính sách nguồn gói, quyền hạn, cập nhật và quyền riêng tư.</p><span class="card-state state-planned" data-vi="Đang thiết kế" data-en="In design">Đang thiết kế</span></article>
+          <article class="engineering-card"><span class="card-number">01</span><div class="card-icon" aria-hidden="true">⌘</div><h3>Live image pipeline</h3><p data-vi="Cấu hình Debian Live Build, tạo ISO và lưu lại thông tin build." data-en="Debian Live Build configuration, ISO generation, and build provenance.">Cấu hình Debian Live Build, tạo ISO và lưu lại thông tin build.</p><span class="card-state state-done" data-vi="Đã kiểm chứng" data-en="Validated">Đã kiểm chứng</span></article>
+          <article class="engineering-card"><span class="card-number">02</span><div class="card-icon" aria-hidden="true">◫</div><h3>QEMU boot validation</h3><p data-vi="Kiểm tra khởi động headless tới môi trường Live-user." data-en="Headless boot validation through to the Live-user environment.">Kiểm tra khởi động headless tới môi trường Live-user.</p><span class="card-state state-done" data-vi="Đã kiểm chứng" data-en="Validated">Đã kiểm chứng</span></article>
+          <article class="engineering-card"><span class="card-number">03</span><div class="card-icon" aria-hidden="true">⌕</div><h3>Read-only Audit</h3><p data-vi="Thu thập thông tin hệ thống theo hướng chỉ đọc, có kiểm thử bằng fixtures." data-en="Read-only system inventory with fixture-based tests.">Thu thập thông tin hệ thống theo hướng chỉ đọc, có kiểm thử bằng fixtures.</p><span class="card-state state-progress" data-vi="Đang mở rộng" data-en="In progress">Đang mở rộng</span></article>
+          <article class="engineering-card"><span class="card-number">04</span><div class="card-icon" aria-hidden="true">⛨</div><h3>Security baseline</h3><p data-vi="Thiết kế chính sách nguồn gói, quyền hạn, cập nhật và quyền riêng tư." data-en="Designing package-source, privilege, update, and privacy policies.">Thiết kế chính sách nguồn gói, quyền hạn, cập nhật và quyền riêng tư.</p><span class="card-state state-planned" data-vi="Đang thiết kế" data-en="In design">Đang thiết kế</span></article>
         </div>
       </div>
     </section>
