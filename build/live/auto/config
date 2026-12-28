@@ -5,20 +5,110 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 REPO_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/../../.." && pwd)
 AUDIT_SOURCE="$REPO_ROOT/scripts/qeltrion-audit"
 AUDIT_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-audit"
-
-lb config noauto \
-  --mode debian \
-  --distribution trixie \
-  --architecture amd64 \
-  --binary-image iso-hybrid \
-  --archive-areas main \
-  --debian-installer none \
-  "$@"
+IDENTITY_SOURCE="$REPO_ROOT/scripts/qeltrion-identity"
+IDENTITY_DEST="$SCRIPT_DIR/../config/hooks/live/0100-qeltrion-identity.hook.chroot"
+TIME_SOURCE="$REPO_ROOT/scripts/qeltrion-time"
+TIME_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-time"
+BATTERY_SOURCE="$REPO_ROOT/scripts/qeltrion-battery"
+BATTERY_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-battery"
+APPS_SOURCE="$REPO_ROOT/scripts/qeltrion-apps"
+APPS_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-apps"
+CONTROL_SOURCE="$REPO_ROOT/scripts/qeltrion-control"
+CONTROL_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-control"
+INFO_SOURCE="$REPO_ROOT/scripts/qeltrion-info"
+INFO_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-info"
+PROCESS_SOURCE="$REPO_ROOT/scripts/qeltrion-processes"
+PROCESS_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-processes"
+RESOURCE_SOURCE="$REPO_ROOT/scripts/qeltrion-resources"
+RESOURCE_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-resources"
+DESKTOP_LIST_SOURCE="$REPO_ROOT/build/variants/desktop/package-list.txt"
+DESKTOP_LIST_DEST="$SCRIPT_DIR/../config/package-lists/0100-qeltrion-desktop.list.chroot"
+DESKTOP_VARIANT=${QELTRION_DESKTOP_VARIANT:-0}
 
 if [ ! -f "$AUDIT_SOURCE" ]; then
-  printf 'ERROR: Required Qeltrion audit script is missing: %s\n' "$AUDIT_SOURCE" >&2
-  exit 1
+    printf 'ERROR: Required Qeltrion audit script is missing: %s\n' "$AUDIT_SOURCE" >&2
+    exit 1
 fi
 
+if [ ! -f "$IDENTITY_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion identity hook is missing: %s\n' "$IDENTITY_SOURCE" >&2
+    exit 1
+fi
+
+if [ ! -f "$TIME_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion time utility is missing: %s\n' "$TIME_SOURCE" >&2
+    exit 1
+fi
+
+if [ ! -f "$BATTERY_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion battery utility is missing: %s\n' "$BATTERY_SOURCE" >&2
+    exit 1
+fi
+
+if [ ! -f "$APPS_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion applications utility is missing: %s\n' "$APPS_SOURCE" >&2
+    exit 1
+fi
+
+if [ ! -f "$CONTROL_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion Control Center is missing: %s\n' "$CONTROL_SOURCE" >&2
+    exit 1
+fi
+
+if [ ! -f "$INFO_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion system information utility is missing: %s\n' "$INFO_SOURCE" >&2
+    exit 1
+fi
+
+if [ ! -f "$PROCESS_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion process inventory utility is missing: %s\n' "$PROCESS_SOURCE" >&2
+    exit 1
+fi
+
+if [ ! -f "$RESOURCE_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion resource monitor is missing: %s\n' "$RESOURCE_SOURCE" >&2
+    exit 1
+fi
+
+case "$DESKTOP_VARIANT" in
+    0) ;;
+    1)
+        if [ ! -f "$DESKTOP_LIST_SOURCE" ]; then
+            printf 'ERROR: Qeltrion desktop package manifest is missing: %s\n' "$DESKTOP_LIST_SOURCE" >&2
+            exit 1
+        fi
+        ;;
+    *)
+        printf 'ERROR: QELTRION_DESKTOP_VARIANT must be 0 or 1.\n' >&2
+        exit 2
+        ;;
+esac
+
+lb config noauto \
+    --mode debian \
+    --distribution trixie \
+    --architecture amd64 \
+    --binary-image iso-hybrid \
+    --archive-areas main \
+    --debian-installer none \
+    --iso-application "Qeltrion OS 0.1 Prototype" \
+    --iso-publisher "Qeltrion OS Project" \
+    --iso-volume QELTRION_0_1 \
+    "$@"
+
 install -D -m 0755 "$AUDIT_SOURCE" "$AUDIT_DEST"
-printf 'P: Installed Qeltrion read-only audit into Live image.\n'
+install -D -m 0755 "$IDENTITY_SOURCE" "$IDENTITY_DEST"
+install -D -m 0755 "$TIME_SOURCE" "$TIME_DEST"
+install -D -m 0755 "$BATTERY_SOURCE" "$BATTERY_DEST"
+install -D -m 0755 "$APPS_SOURCE" "$APPS_DEST"
+install -D -m 0755 "$CONTROL_SOURCE" "$CONTROL_DEST"
+install -D -m 0755 "$INFO_SOURCE" "$INFO_DEST"
+install -D -m 0755 "$PROCESS_SOURCE" "$PROCESS_DEST"
+install -D -m 0755 "$RESOURCE_SOURCE" "$RESOURCE_DEST"
+if [ "$DESKTOP_VARIANT" = "1" ]; then
+    install -D -m 0644 "$DESKTOP_LIST_SOURCE" "$DESKTOP_LIST_DEST"
+    printf 'P: Enabled optional Qeltrion graphical desktop package set.\n'
+else
+    rm -f "$DESKTOP_LIST_DEST"
+fi
+printf 'P: Installed Qeltrion Audit, identity, time, battery, and applications, Control Center, system information, process inventory, and resource monitor tools into Live image.\n'

@@ -1,0 +1,58 @@
+#!/bin/sh
+set -u
+
+usage() {
+    printf 'Qeltrion Control Center\n'
+    printf '  1) Battery status\n'
+    printf '  2) Installed applications\n'
+    printf '  3) Time status\n'
+    printf '  4) Read-only system audit\n'
+    printf '  5) System information\n'
+    printf '  6) Running processes (read-only)\n'
+    printf '  7) Resource Monitor (CPU/RAM/Disk)\n'
+    printf '  0) Exit\n'
+}
+
+run_tool() {
+    TOOL=$1
+    ACTION=$2
+
+    if ! command -v "$TOOL" >/dev/null 2>&1; then
+        printf 'Unavailable: %s is not installed.\n' "$TOOL"
+        return 0
+    fi
+
+    printf '\n--- %s ---\n' "$TOOL"
+    if [ -n "$ACTION" ]; then
+        "$TOOL" "$ACTION" || printf 'The command returned a non-zero status.\n'
+    else
+        "$TOOL" || printf 'The command returned a non-zero status.\n'
+    fi
+    printf '\n'
+}
+
+while :; do
+    usage
+    printf 'Select an option: '
+    if ! IFS= read -r SELECTION; then
+        printf '\n'
+        exit 0
+    fi
+
+    case "$SELECTION" in
+        1) run_tool qeltrion-battery status ;;
+        2) run_tool qeltrion-apps list ;;
+        3) run_tool qeltrion-time status ;;
+        4) run_tool qeltrion-audit "" ;;
+        5) run_tool qeltrion-info status ;;
+        6) run_tool qeltrion-processes list ;;
+        7) run_tool qeltrion-resources status ;;
+        0)
+            printf 'Leaving Qeltrion Control Center.\n'
+            exit 0
+            ;;
+        *)
+            printf 'Invalid selection. Choose 0, 1, 2, 3, 4, 5, 6, or 7.\n\n'
+            ;;
+    esac
+done

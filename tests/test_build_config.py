@@ -18,30 +18,255 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.bin = pathlib.Path(self.temp.name) / "bin"
         self.bin.mkdir()
         lb = self.bin / "lb"
-        lb.write_text("#!/bin/sh\nprintf '%s\\n' \"$*\" > \"$LB_ARGS\"\n", encoding="utf-8")
+        lb.write_text(
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" > \"$LB_ARGS\"\n",
+            encoding="utf-8",
+        )
         lb.chmod(0o755)
         self.env = os.environ.copy()
         self.env["PATH"] = str(self.bin) + os.pathsep + self.env.get("PATH", "")
         self.env["LB_ARGS"] = str(pathlib.Path(self.temp.name) / "lb-args.txt")
 
-    def test_auto_config_installs_audit_into_live_chroot_includes(self):
+    def _run_config(self):
         script = self.repo / "build/live/auto/config"
-        result = subprocess.run(["sh", str(script)], cwd=script.parent.parent,
-                                env=self.env, text=True, capture_output=True)
+        return subprocess.run(
+            ["sh", str(script)],
+            cwd=script.parent.parent,
+            env=self.env,
+            text=True,
+            capture_output=True,
+        )
+
+    def test_console_build_removes_stale_desktop_package_manifest(self):
+        staged = (
+            self.repo
+            / "build/live/config/package-lists/0100-qeltrion-desktop.list.chroot"
+        )
+        staged.parent.mkdir(parents=True, exist_ok=True)
+        staged.write_text("stale-desktop-package\\n", encoding="utf-8")
+        result = self._run_config()
         self.assertEqual(result.returncode, 0, result.stderr)
-        included = self.repo / "build/live/config/includes.chroot/usr/local/bin/qeltrion-audit"
+        self.assertFalse(staged.exists())
+
+    def test_desktop_variant_stages_its_separate_package_manifest(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = self.repo / "build/variants/desktop/package-list.txt"
+        staged = (
+            self.repo
+            / "build/live/config/package-lists/0100-qeltrion-desktop.list.chroot"
+        )
+        self.assertTrue(staged.is_file())
+        self.assertEqual(
+            staged.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+
+    def test_invalid_desktop_variant_value_is_rejected(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "yes"
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("QELTRION_DESKTOP_VARIANT", result.stderr)
+
+    def test_desktop_variant_fails_when_package_manifest_is_missing(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        source = self.repo / "build/variants/desktop/package-list.txt"
+        source.unlink(missing_ok=True)
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("desktop package manifest", result.stderr.lower())
+
+    def test_auto_config_installs_audit_into_live_chroot_includes(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        included = (
+            self.repo
+            / "build/live/config/includes.chroot/usr/local/bin/qeltrion-audit"
+        )
         self.assertTrue(included.is_file())
-        self.assertEqual(included.read_text(encoding="utf-8"),
-                         (self.repo / "scripts/qeltrion-audit").read_text(encoding="utf-8"))
+        self.assertEqual(
+            included.read_text(encoding="utf-8"),
+            (self.repo / "scripts/qeltrion-audit").read_text(encoding="utf-8"),
+        )
         self.assertTrue(included.stat().st_mode & 0o111)
 
     def test_auto_config_fails_when_audit_source_is_missing(self):
         (self.repo / "scripts/qeltrion-audit").unlink()
-        script = self.repo / "build/live/auto/config"
-        result = subprocess.run(["sh", str(script)], cwd=script.parent.parent,
-                                env=self.env, text=True, capture_output=True)
+        result = self._run_config()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("audit", result.stderr.lower())
+
+    def test_auto_config_fails_when_identity_source_is_missing(self):
+        (self.repo / "scripts/qeltrion-identity").unlink()
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("identity", result.stderr.lower())
+
+    def test_auto_config_fails_when_time_source_is_missing(self):
+        (self.repo / "scripts/qeltrion-time").unlink()
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("time", result.stderr.lower())
+
+    def test_auto_config_installs_executable_identity_hook_and_brands_iso(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        source = self.repo / "scripts/qeltrion-identity"
+        installed = (
+            self.repo
+            / "build/live/config/hooks/live/0100-qeltrion-identity.hook.chroot"
+        )
+        self.assertTrue(installed.is_file())
+        self.assertEqual(
+            installed.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+        self.assertTrue(installed.stat().st_mode & 0o111)
+
+        arguments = pathlib.Path(self.env["LB_ARGS"]).read_text(encoding="utf-8")
+        self.assertIn("--iso-application Qeltrion OS 0.1 Prototype", arguments)
+        self.assertIn("--iso-publisher Qeltrion OS Project", arguments)
+        self.assertIn("--iso-volume QELTRION_0_1", arguments)
+
+    def test_auto_config_installs_executable_qeltrion_time_utility(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = self.repo / "scripts/qeltrion-time"
+        installed = (
+            self.repo
+            / "build/live/config/includes.chroot/usr/local/bin/qeltrion-time"
+        )
+        self.assertTrue(installed.is_file())
+        self.assertEqual(
+            installed.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+        self.assertTrue(installed.stat().st_mode & 0o111)
+
+
+    def test_auto_config_installs_executable_battery_and_apps_tools(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        for name in ("qeltrion-battery", "qeltrion-apps"):
+            source = self.repo / "scripts" / name
+            installed = (
+                self.repo
+                / "build/live/config/includes.chroot/usr/local/bin"
+                / name
+            )
+            self.assertTrue(installed.is_file(), name)
+            self.assertEqual(
+                installed.read_text(encoding="utf-8"),
+                source.read_text(encoding="utf-8"),
+            )
+            self.assertTrue(installed.stat().st_mode & 0o111, name)
+
+    def test_auto_config_installs_executable_system_information(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = self.repo / "scripts/qeltrion-info"
+        installed = (
+            self.repo
+            / "build/live/config/includes.chroot/usr/local/bin/qeltrion-info"
+        )
+        self.assertTrue(installed.is_file())
+        self.assertEqual(
+            installed.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+        self.assertTrue(installed.stat().st_mode & 0o111)
+
+    def test_auto_config_fails_when_system_information_source_is_missing(self):
+        (self.repo / "scripts/qeltrion-info").unlink()
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("system information", result.stderr.lower())
+
+    def test_auto_config_installs_executable_process_inventory(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = self.repo / "scripts/qeltrion-processes"
+        installed = (
+            self.repo
+            / "build/live/config/includes.chroot/usr/local/bin/qeltrion-processes"
+        )
+        self.assertTrue(installed.is_file())
+        self.assertEqual(
+            installed.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+        self.assertTrue(installed.stat().st_mode & 0o111)
+
+    def test_auto_config_fails_when_process_inventory_source_is_missing(self):
+        (self.repo / "scripts/qeltrion-processes").unlink()
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("process", result.stderr.lower())
+
+    def test_auto_config_installs_executable_resource_monitor(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = self.repo / "scripts/qeltrion-resources"
+        installed = (
+            self.repo
+            / "build/live/config/includes.chroot/usr/local/bin/qeltrion-resources"
+        )
+        self.assertTrue(installed.is_file())
+        self.assertEqual(
+            installed.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+        self.assertTrue(installed.stat().st_mode & 0o111)
+
+    def test_auto_config_fails_when_resource_monitor_source_is_missing(self):
+        (self.repo / "scripts/qeltrion-resources").unlink()
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("resource", result.stderr.lower())
+
+    def test_auto_config_installs_executable_control_center(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = self.repo / "scripts/qeltrion-control"
+        installed = (
+            self.repo
+            / "build/live/config/includes.chroot/usr/local/bin/qeltrion-control"
+        )
+        self.assertTrue(installed.is_file())
+        self.assertEqual(
+            installed.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+        self.assertTrue(installed.stat().st_mode & 0o111)
+
+    def test_auto_config_fails_when_battery_or_apps_source_is_missing(self):
+        for name in ("qeltrion-battery", "qeltrion-apps"):
+            with self.subTest(name=name):
+                source = self.repo / "scripts" / name
+                source.unlink()
+                result = self._run_config()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(name.removeprefix("qeltrion-"), result.stderr.lower())
+                source.write_text(
+                    (SOURCE_ROOT / "scripts" / name).read_text(encoding="utf-8"),
+                    encoding="utf-8",
+                )
+                source.chmod(0o755)
+
+
+    def test_failed_build_still_uploads_diagnostic_artifacts(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        upload_step = workflow.split("      - name: Upload ISO and build evidence", 1)[1].split("\n      - name:", 1)[0]
+        self.assertIn("if: always()", upload_step)
+        self.assertIn("if-no-files-found: warn", upload_step)
+
+    def test_live_build_log_is_streamed_to_artifacts_before_qemu_validation(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        self.assertIn("lb build 2>&1 | tee build.log | tee /artifacts/build.log", workflow)
+        self.assertLess(workflow.index("tee /artifacts/build.log"), workflow.index("Starting QEMU Live boot smoke test"))
 
 
 if __name__ == "__main__":

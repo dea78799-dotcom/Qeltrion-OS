@@ -79,12 +79,12 @@ The repository now contains `.github/workflows/ci.yml`. GitHub Actions ran the w
 - `dash -n scripts/qeltrion-audit` — PASS in each job
 - `dash -n build/live/auto/config` — PASS in each job
 
-The automated CI workflow covers the fixture-based unit tests and shell syntax. A separate manual workflow, `.github/workflows/build-live-image.yml`, has been added to build the ISO in a Debian Trixie container, check that the audit utility is present in the generated SquashFS filesystem, and upload the ISO with its checksum and build evidence. Its first hosted build has not yet been run. GitHub exposes its manual trigger after the workflow file is present on the repository's default branch. The hosted builder does not currently boot the ISO in QEMU; the QEMU integration above was verified separately on the project workstation.
+The automated CI workflow covers the fixture-based unit tests and shell syntax. A separate GitHub Actions workflow, `.github/workflows/build-live-image.yml`, builds the ISO in a Debian Trixie container, verifies the generated SquashFS, and uploads build evidence. Subsequent hosted Console and Desktop builds are recorded below. The hosted smoke harness currently uses direct kernel/initramfs boot rather than the ISO firmware/bootloader path.
 
 ## Limitations
 
-- The image is a minimal text-console Debian Live prototype.
-- No desktop environment was configured or tested.
+- The default Console image is a text-console Debian Live prototype.
+- An opt-in Xfce/X.Org/LightDM Desktop package variant is staged separately. Hosted package checks and a LightDM service-start marker have passed, but a visible greeter and working Xfce session have not been confirmed.
 - No Qeltrion-specific hardening profile, curated defensive tool collection, installer, or update workflow has been implemented or validated.
 - The audit is a read-only inventory tool, not a complete security audit.
 - A successful build, test suite, and QEMU smoke test do not establish production readiness.
@@ -114,3 +114,23 @@ A later hosted build completed successfully in GitHub Actions run [52196474743](
 - The QEMU serial log shows systemd reaching the login target and a `debian login:` prompt on `ttyS0`; the workflow completed successfully.
 
 This is a direct-kernel/initramfs QEMU smoke test. It verifies the Live userspace reaches a serial login prompt, but bypasses firmware and the ISO bootloader menu. It is not a full BIOS/UEFI/GRUB validation. The separate workstation QEMU test previously verified the ISO boot menu and tty1 console.
+
+
+## Qeltrion 0.1 Console ISO validation
+
+The Qeltrion-branded Console variant completed its hosted build and headless QEMU smoke test in GitHub Actions run [52211960751](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52211960751), using source commit `d1873df3d80c67a381bd4b9330be904ecd07e604`.
+
+- Build result: PASS; the Debian Trixie live-build process completed and produced the amd64 hybrid ISO.
+- SquashFS integration: PASS; the workflow checked the presence of the Qeltrion Audit, Time, Battery, Applications, Control Center, System Information, Process Inventory, and Resource Monitor utilities.
+- Script integrity: PASS; the workflow extracted and compared the integrated utility scripts against their source copies where configured, then checked POSIX shell syntax.
+- Identity metadata: PASS; the workflow verified `ID=qeltrion`, `ID_LIKE=debian`, `VERSION_ID="0.1"`, `DEBIAN_CODENAME=trixie`, hostname `qeltrion`, and the Qeltrion prototype console banner.
+- QEMU: PASS; the live kernel and initramfs reached the serial login/getty readiness marker.
+- Uploaded artifact: [qeltrion-live-amd64-d1873df3d80c67a381bd4b9330be904ecd07e604-console](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52211960751/artifacts/18017410900). GitHub reports the uploaded archive digest as `1246041104905e108cdc5d5a92bf16232e1c79fda2362af72c1ffdf762e16f93`.
+
+The successful QEMU check is a direct-kernel/initramfs serial-console smoke test. It does not validate firmware/bootloader menus, a graphical desktop, physical hardware, an installer, or update behavior.
+
+## Optional graphical variant status
+
+The Xfce/X.Org/LightDM package manifest and the manual `console` / `desktop` workflow input are present. Hosted Desktop run [52291956484](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52291956484) succeeded on 2026-12-28. Its SquashFS checks confirmed the Xfce, X.Org, LightDM, and GTK greeter packages, and the QEMU serial log contained the LightDM service-start marker after 60 seconds. The build artifact is [available here](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52291956484/artifacts/18049780737) (artifact ID `18049780737`). The run proves LightDM service startup in the smoke-test environment, not visible greeter output or a working Xfce user session.
+
+Source CI [52294157537](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52294157537) passed 79 tests and POSIX shell syntax checks on Python 3.11, 3.12, and 3.13. The current Desktop smoke harness still boots an extracted kernel/initramfs directly with QEMU `-kernel` and `-initrd`; it bypasses firmware and the ISO bootloader menu. A graphical QEMU display capture, greeter inspection, unprivileged Xfce session verification, input checks, and a separate BIOS/UEFI boot test remain required. Do not call the Desktop variant visually validated until those checks pass.

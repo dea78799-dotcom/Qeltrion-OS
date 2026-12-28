@@ -1,6 +1,6 @@
 # Qeltrion OS — Initial Architecture
 
-**Status:** Proposed. Debian base decision 0001 is accepted for the first prototype; remaining decisions marked TBD require validation.
+**Status:** Debian base decision 0001 is accepted. Qeltrion 0.1 identity and command-line utilities are integrated into the Console image. The optional Xfce/X.Org/LightDM Desktop variant is under hosted build and runtime validation.
 
 ## 1. Architecture strategy
 
@@ -25,13 +25,15 @@ Boot process, Linux kernel, core userspace, system services, storage, networking
 ### B. Qeltrion configuration
 Project-owned defaults, system configuration, branding, documentation, and small integration packages. Changes should be isolated and reversible where practical.
 
+The first identity layer sets `ID=qeltrion` and `ID_LIKE=debian`, identifies Debian 13 Trixie as the underlying base, and applies a Qeltrion hostname and console banner. The prototype release metadata is `0.1`; it is an experimental image label, not a claim of a stable release. A chroot hook replaces `/etc/os-release` while retaining Debian's upstream `/usr/lib/os-release` file.
+
 ### C. Defensive software collection
 A curated set of tools for system inspection, network visibility, vulnerability management, incident response, privacy, and authorized security education.
 
 Every included tool must have a documented source, license, maintenance status, purpose, and safe-use guidance. Inclusion is not an endorsement for use against systems without permission.
 
 ### D. User experience
-A desktop environment and carefully selected defaults. The desktop environment is **TBD** until memory use, accessibility, maintenance, and usability are compared. The first bootable prototype may be command-line-only to reduce scope.
+The default Console image remains text-only. For the first graphical prototype, [ADR 0002](decisions/0002-desktop-environment.md) selects Xfce on X.Org with LightDM as a reversible baseline. This is not yet the finished Qeltrion desktop; graphical login, session behavior, input, resolution, and resource use still require validation.
 
 ### E. Updates and integrity
 Use upstream package signatures and repository metadata. Qeltrion-specific release artifacts should publish checksums and a component inventory. Any custom repository must have a documented signing and key-rotation process before public use.
@@ -73,7 +75,8 @@ Do not create empty directories solely to make the tree look complete.
 | Decision | Current status | Evidence required |
 |---|---|---|
 | Debian base for first prototype | Debian 13 Trixie Stable; minimal Live image built and booted in QEMU | Reproducible build and boot evidence recorded |
-| Desktop environment | TBD | Resource use, accessibility, usability, maintenance |
+| Qeltrion identity | 0.1 prototype metadata and chroot hook implemented; new ISO verification pending | SquashFS identity checks and QEMU boot evidence |
+| Desktop environment | Xfce + X.Org + LightDM selected as an opt-in prototype in ADR 0002; not visually validated | Graphical QEMU test, unprivileged session, input, resolution, resource use, accessibility, maintenance |
 | Live image and installer scope | Minimal Live image first; installer TBD | Prototype and installation testing |
 | Default tool collection | TBD | Threat model, user needs, license and maintenance review |
 | Secure Boot support | TBD | Signing, key ownership, reproducible release process |
@@ -82,3 +85,5 @@ Do not create empty directories solely to make the tree look complete.
 ## 6. Architecture change process
 
 For significant changes, record the problem, alternatives, security implications, maintenance cost, test plan, and decision in a short Architecture Decision Record under `docs/decisions/`. Do not introduce a custom kernel, package manager, or update mechanism without a demonstrated requirement.
+
+The current Qeltrion-owned command-line integration includes read-only Audit, Time, Battery, Applications, Control Center, System Information, Process Inventory, and Resource Monitor utilities. These are diagnostic and inventory tools layered on Debian. They do not constitute a custom kernel, a separate userspace core, or a graphical desktop shell; the underlying OS core remains supplied by Debian.

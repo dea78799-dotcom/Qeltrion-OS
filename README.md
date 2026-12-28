@@ -4,7 +4,7 @@
 
 Qeltrion OS is an experimental Debian-based Linux distribution focused on defensive cybersecurity, privacy-conscious computing, security education, and developer workflows.
 
-> **Project status: Experimental prototype.** The minimal Debian Live ISO has been built and booted in QEMU. The read-only Qeltrion audit utility has also been integrated into a rebuilt image and executed successfully as root. This is not yet a complete or supported Qeltrion release.
+> **Project status: Experimental prototype.** The Debian 13 Trixie amd64 Console Live ISO has been built and booted in QEMU. Qeltrion's read-only Audit and system utilities are integrated into the Console image. An opt-in Xfce/X.Org/LightDM Desktop image was built successfully in [run 52214662275](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52214662275), with its desktop packages verified in SquashFS. The updated manual build workflow now adds a LightDM startup check; that specific Desktop check still needs to be run. Source CI [52217797012](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52217797012) passed 76 tests on Python 3.11, 3.12, and 3.13. Graphical login and the Xfce session are not yet visually verified. This is not a complete or supported Qeltrion release.
 
 ## Project goals
 
@@ -17,11 +17,11 @@ Qeltrion does not currently claim to be equivalent or superior to Kali Linux. Th
 
 ## First prototype
 
-The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)**. Its minimal ISO-hybrid image boots to a live-user text console. The read-only audit utility is staged into the Live filesystem and was run inside a rebuilt QEMU image; its root execution completed with `SUMMARY: PASS`.
+The first prototype is based on **Debian 13 Trixie Stable**, targeting **amd64 (x86_64)**. The default Console ISO boots to a live-user text console. The read-only Audit and Qeltrion system utilities are staged into the Live filesystem; the Audit was previously run inside a rebuilt QEMU image as root and completed with `SUMMARY: PASS`. The optional Desktop variant adds Xfce, X.Org, and LightDM without changing the default Console package set.
 
-GitHub Actions runs the fixture-based Python test suite on Python 3.11, 3.12, and 3.13, and checks both POSIX shell scripts. The GitHub-hosted Live ISO builder has completed its first build successfully. It created an amd64 ISO, verified the audit utility inside SquashFS, and uploaded the image with a SHA-256 checksum and build evidence. A headless QEMU serial-boot check has now been added to the builder and is undergoing its first hosted validation.
+GitHub Actions runs the fixture-based Python test suite on Python 3.11, 3.12, and 3.13, and checks the project shell scripts and Live-build configuration. The branded Console ISO has passed hosted SquashFS checks and a headless QEMU serial-login smoke test. The optional Desktop build adds package-presence checks and a LightDM service-start marker check in QEMU; its current hosted run is tracked in the status link above. A visible greeter and working Xfce session still require graphical verification.
 
-The image currently has no desktop environment, installer, Qeltrion-specific hardening profile, or curated defensive tool collection. The audit report is an inventory, not a security assessment.
+The project does not yet have a visually verified desktop login/session, installer, complete Qeltrion-specific hardening profile, or curated defensive tool collection. The Audit report is an inventory, not a security assessment.
 
 The base selection is documented in [ADR 0001](docs/decisions/0001-debian-base.md). Build and runtime evidence is recorded in [First Live Image Validation](docs/BUILD-VALIDATION.md).
 

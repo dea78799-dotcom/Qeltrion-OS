@@ -1,0 +1,8 @@
+# Optional graphical prototype: Xfce on X.Org with LightDM.
+# This list is staged only when QELTRION_DESKTOP_VARIANT=1.
+dbus-x11
+lightdm
+lightdm-gtk-greeter
+thunar
+xfce4
+xserver-xorg

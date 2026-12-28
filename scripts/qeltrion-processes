@@ -1,0 +1,64 @@
+#!/bin/sh
+set -u
+
+PROC_ROOT=${QELTRION_PROC_ROOT:-/proc}
+
+usage() {
+    printf 'Usage: qeltrion-processes list\n' >&2
+}
+
+if [ "$#" -ne 1 ] || [ "$1" != "list" ]; then
+    printf 'Unknown command.\n' >&2
+    usage
+    exit 2
+fi
+
+if [ ! -d "$PROC_ROOT" ]; then
+    printf 'Process information is not available: %s\n' "$PROC_ROOT" >&2
+    exit 1
+fi
+
+printf '%-8s %-24s %-20s %s\n' 'PID' 'NAME' 'STATE' 'RESIDENT MEMORY'
+FOUND=0
+umask 077
+TMP_FILE=$(mktemp "${TMPDIR:-/tmp}/qeltrion-processes.XXXXXX") || {
+    printf 'Cannot create temporary process inventory.\n' >&2
+    exit 1
+}
+trap 'rm -f "$TMP_FILE"' EXIT HUP INT TERM
+
+for STATUS_FILE in "$PROC_ROOT"/[0-9]*/status; do
+    [ -f "$STATUS_FILE" ] || continue
+    PID=${STATUS_FILE%/status}
+    PID=${PID##*/}
+    case "$PID" in
+        ''|*[!0-9]*) continue ;;
+    esac
+
+    NAME=unknown
+    STATE=unknown
+    RSS=unknown
+    while IFS=: read -r KEY VALUE; do
+        case "$KEY" in
+            Name|State|VmRSS)
+                VALUE=${VALUE#"${VALUE%%[![:space:]]*}"}
+                case "$KEY" in
+                    Name) NAME=$VALUE ;;
+                    State) STATE=$VALUE ;;
+                    VmRSS) RSS=$VALUE ;;
+                esac
+                ;;
+        esac
+    done < "$STATUS_FILE"
+
+    printf '%s\t%s\t%s\t%s\n' "$PID" "$NAME" "$STATE" "$RSS" >> "$TMP_FILE"
+    FOUND=1
+done
+
+if [ "$FOUND" -eq 0 ]; then
+    printf 'No processes found.\n'
+else
+    sort -n -k1,1 "$TMP_FILE" | while IFS="$(printf '\t')" read -r PID NAME STATE RSS; do
+        printf '%-8s %-24.24s %-20.20s %s\n' "$PID" "$NAME" "$STATE" "$RSS"
+    done
+fi

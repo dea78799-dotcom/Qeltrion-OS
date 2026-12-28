@@ -5,6 +5,7 @@ PROGRAM=${0##*/}
 ISO=${1:-}
 LOG=${2:-}
 BOOT_TIMEOUT=${QELTRION_QEMU_TIMEOUT_SECONDS:-150}
+EXPECT_LIGHTDM=${QELTRION_EXPECT_LIGHTDM:-0}
 WORK_DIR=
 QEMU_PID=
 
@@ -16,6 +17,10 @@ fail() {
     printf 'FAIL: %s\n' "$1" >&2
     if [ -n "$LOG" ] && [ -f "$LOG" ]; then
         tail -n 60 "$LOG" >&2 || true
+        if [ "$EXPECT_LIGHTDM" = "1" ]; then
+            printf '\nLightDM/Xorg diagnostic lines:\n' >&2
+            grep -Ei 'lightdm|Xorg|X server|greeter|seat0|drm|failed|error|display-manager' "$LOG" | tail -n 80 >&2 || true
+        fi
     fi
     exit 1
 }
@@ -38,6 +43,10 @@ case "$BOOT_TIMEOUT" in
     ''|*[!0-9]*) fail "QELTRION_QEMU_TIMEOUT_SECONDS must be a positive integer." ;;
 esac
 [ "$BOOT_TIMEOUT" -gt 0 ] || fail "QELTRION_QEMU_TIMEOUT_SECONDS must be greater than zero."
+case "$EXPECT_LIGHTDM" in
+    0|1) ;;
+    *) fail "QELTRION_EXPECT_LIGHTDM must be 0 or 1." ;;
+esac
 
 for required in xorriso qemu-system-x86_64 awk grep tail ps mktemp; do
     command -v "$required" >/dev/null 2>&1 || fail "Required command is missing: $required"
@@ -71,14 +80,20 @@ xorriso -osirrox on -indev "$ISO" \
 [ -s "$WORK_DIR/vmlinuz" ] || fail "Extracted kernel is missing or empty."
 [ -s "$WORK_DIR/initrd.img" ] || fail "Extracted initrd is missing or empty."
 
+KERNEL_APPEND="boot=live components console=ttyS0,115200n8 systemd.show_status=1"
+if [ "$EXPECT_LIGHTDM" = "1" ]; then
+    KERNEL_APPEND="$KERNEL_APPEND systemd.journald.forward_to_console=1"
+fi
+
 qemu-system-x86_64 \
     -accel tcg \
     -m 2048 \
     -smp 2 \
     -kernel "$WORK_DIR/vmlinuz" \
     -initrd "$WORK_DIR/initrd.img" \
-    -append "boot=live components console=ttyS0,115200n8 systemd.show_status=1" \
+    -append "$KERNEL_APPEND" \
     -drive "file=$ISO,media=cdrom,readonly=on,if=ide" \
+    -vga std \
     -display none \
     -serial stdio \
     -monitor none \
@@ -88,7 +103,12 @@ QEMU_PID=$!
 
 elapsed=0
 while [ "$elapsed" -lt "$BOOT_TIMEOUT" ]; do
-    if grep -Eiq 'Started Serial Getty on ttyS0|login:' "$LOG"; then
+    if [ "$EXPECT_LIGHTDM" = "1" ]; then
+        if grep -Eiq 'Started Light Display Manager|Started lightdm\.service' "$LOG"; then
+            printf 'PASS: LightDM service started in QEMU after %s second(s).\n' "$elapsed"
+            exit 0
+        fi
+    elif grep -Eiq 'Started Serial Getty on ttyS0|login:' "$LOG"; then
         printf 'PASS: Debian Live reached the serial getty in QEMU after %s second(s).\n' "$elapsed"
         exit 0
     fi
@@ -99,6 +119,9 @@ while [ "$elapsed" -lt "$BOOT_TIMEOUT" ]; do
             QEMU_STATUS=0
             wait "$QEMU_PID" || QEMU_STATUS=$?
             QEMU_PID=
+            if [ "$EXPECT_LIGHTDM" = "1" ]; then
+                fail "QEMU did not report LightDM startup (process exited with status $QEMU_STATUS)."
+            fi
             fail "QEMU did not reach the serial readiness marker (process exited with status $QEMU_STATUS)."
             ;;
     esac
@@ -107,4 +130,7 @@ while [ "$elapsed" -lt "$BOOT_TIMEOUT" ]; do
     elapsed=$((elapsed + 1))
 done
 
+if [ "$EXPECT_LIGHTDM" = "1" ]; then
+    fail "QEMU did not report LightDM startup within $BOOT_TIMEOUT second(s)."
+fi
 fail "QEMU did not reach the serial readiness marker within $BOOT_TIMEOUT second(s)."

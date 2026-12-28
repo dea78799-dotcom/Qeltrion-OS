@@ -143,7 +143,7 @@ class AuditScriptTests(unittest.TestCase):
     def test_apt_global_policy_fails_when_signature_or_freshness_checks_are_weakened(self):
         self.apt_config_mode = "insecure"
         result = self._run()
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("FAIL: APT global override enabled: Acquire::AllowInsecureRepositories", result.stdout)
         self.assertIn("FAIL: APT global override enabled: APT::Get::AllowUnauthenticated", result.stdout)
         self.assertIn("FAIL: APT freshness check disabled: Acquire::Check-Valid-Until", result.stdout)
@@ -162,7 +162,7 @@ class AuditScriptTests(unittest.TestCase):
             encoding="utf-8",
         )
         result = self._run()
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("FAIL: APT source override enabled: trusted=yes", result.stdout)
         self.assertIn("FAIL: APT source override enabled: allow-insecure=yes", result.stdout)
         self.assertIn("FAIL: APT source override enabled: Trusted: yes", result.stdout)
