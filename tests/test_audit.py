@@ -114,11 +114,12 @@ class AuditScriptTests(unittest.TestCase):
         self.apt_config_mode = "insecure"
         result = self._run()
         self.assertEqual(result.returncode, 0, result.stderr)
+        log = self.log.read_text(encoding="utf-8")
+        self.assertIn("apt-config-mode=insecure", log, log)
         self.assertIn("FAIL: APT global override enabled: Acquire::AllowInsecureRepositories", result.stdout)
         self.assertIn("FAIL: APT global override enabled: APT::Get::AllowUnauthenticated", result.stdout)
         self.assertIn("FAIL: APT freshness check disabled: Acquire::Check-Valid-Until", result.stdout)
         self.assertIn("FAIL: APT TLS verification disabled: Acquire::https::Verify-Peer", result.stdout)
-        self.assertIn("apt-config-mode=insecure", self.log.read_text(encoding="utf-8"))
         self.assertIn("SUMMARY: FAIL", result.stdout)
 
     def test_apt_source_options_that_bypass_authentication_are_reported(self):
