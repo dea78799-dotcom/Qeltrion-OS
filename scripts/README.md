@@ -143,6 +143,7 @@ Menu actions:
 - Installed desktop-entry inventory via `qeltrion-apps list`.
 - Clock and NTP status via `qeltrion-time status`.
 - System inventory via `qeltrion-audit`.
+- System overview via `qeltrion-info status`.
 - Running-process inventory via `qeltrion-processes list`.
 - CPU, memory, swap, disk, and uptime metrics via `qeltrion-resources status`.
 
