@@ -8,7 +8,7 @@ usage() {
     printf '  3) Time status\n'
     printf '  4) Read-only system audit\n'
     printf '  5) System information\n'
-    printf '  0) Exit\n'
+    printf '  6) Running processes (read-only)\\n'\n    printf '  0) Exit\n'
 }
 
 run_tool() {
