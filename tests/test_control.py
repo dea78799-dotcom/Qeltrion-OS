@@ -14,7 +14,7 @@ class QeltrionControlTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.bin = pathlib.Path(self.temp.name) / "bin"
         self.bin.mkdir()
-        for name in ("qeltrion-battery", "qeltrion-apps", "qeltrion-time", "qeltrion-audit"):
+        for name in ("qeltrion-battery", "qeltrion-apps", "qeltrion-time", "qeltrion-audit", "qeltrion-info"):
             command = self.bin / name
             command.write_text(
                 "#!/bin/sh\nprintf '%s called: %s\\n' '" + name + "' \"$*\"\n",
