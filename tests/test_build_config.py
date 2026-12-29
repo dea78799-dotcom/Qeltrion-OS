@@ -44,9 +44,16 @@ class LiveBuildConfigTests(unittest.TestCase):
         )
         staged.parent.mkdir(parents=True, exist_ok=True)
         staged.write_text("stale-desktop-package\\n", encoding="utf-8")
+        validation_staged = (
+            self.repo
+            / "build/live/config/package-lists/0200-qeltrion-desktop-validation.list.chroot"
+        )
+        validation_staged.parent.mkdir(parents=True, exist_ok=True)
+        validation_staged.write_text("stale-validation-package\\n", encoding="utf-8")
         result = self._run_config()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(staged.exists())
+        self.assertFalse(validation_staged.exists())
 
     def test_desktop_variant_stages_its_separate_package_manifest(self):
         self.env["QELTRION_DESKTOP_VARIANT"] = "1"
@@ -86,6 +93,7 @@ class LiveBuildConfigTests(unittest.TestCase):
 
     def test_regular_desktop_build_removes_stale_ci_only_package_manifest(self):
         self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        self.env["QELTRION_DESKTOP_VALIDATION"] = "0"
         staged = (
             self.repo
             / "build/live/config/package-lists/0200-qeltrion-desktop-validation.list.chroot"
