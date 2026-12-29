@@ -263,11 +263,80 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.assertIn("if: always()", upload_step)
         self.assertIn("if-no-files-found: warn", upload_step)
 
+    def test_bios_uefi_and_desktop_validations_run_independently(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        self.assertIn("BOOT_VALIDATION_FAILED=0", workflow)
+        bios = workflow.split("Validating the ISO through legacy BIOS firmware", 1)[1].split("Validating the ISO through UEFI firmware", 1)[0]
+        uefi = workflow.split("Validating the ISO through UEFI firmware", 1)[1].split("Validating the X.Org/Xfce desktop session", 1)[0]
+        self.assertIn("if ! QELTRION_BOOT_TIMEOUT_SECONDS=180", bios)
+        self.assertIn("if ! QELTRION_BOOT_TIMEOUT_SECONDS=180", uefi)
+        self.assertIn("BOOT_VALIDATION_FAILED=1", bios)
+        self.assertIn("BOOT_VALIDATION_FAILED=1", uefi)
+        self.assertIn('if test "$BOOT_VALIDATION_FAILED" = "1"; then', workflow)
     def test_live_build_log_is_streamed_to_artifacts_before_qemu_validation(self):
         workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
         self.assertIn("lb build 2>&1 | tee build.log | tee /artifacts/build.log", workflow)
-        self.assertLess(workflow.index("tee /artifacts/build.log"), workflow.index("Starting QEMU Live boot smoke test"))
+        bios_validation = workflow.index("Validating the ISO through legacy BIOS firmware")
+        uefi_validation = workflow.index("Validating the ISO through UEFI firmware")
+        self.assertLess(workflow.index("tee /artifacts/build.log"), bios_validation)
+        self.assertLess(bios_validation, uefi_validation)
+        self.assertIn('if: always()', workflow.split("      - name: Upload ISO and build evidence", 1)[1])
 
+
+
+    def test_ci_desktop_validation_fixtures_are_staged_when_enabled(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        self.env["QELTRION_DESKTOP_VALIDATION"] = "1"
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+        staged_sources = (
+            (
+                "scripts/qeltrion-desktop-validation",
+                "build/live/config/includes.chroot/usr/local/libexec/qeltrion-desktop-validation",
+            ),
+            (
+                "build/desktop-validation/50-qeltrion-validation-autologin.conf",
+                "build/live/config/includes.chroot/etc/lightdm/lightdm.conf.d/50-qeltrion-validation-autologin.conf",
+            ),
+            (
+                "build/desktop-validation/qeltrion-desktop-validation.desktop",
+                "build/live/config/includes.chroot/etc/xdg/autostart/qeltrion-desktop-validation.desktop",
+            ),
+        )
+        for source_path, staged_path in staged_sources:
+            with self.subTest(staged_path=staged_path):
+                source = self.repo / source_path
+                staged = self.repo / staged_path
+                self.assertTrue(staged.is_file(), staged_path)
+                self.assertEqual(
+                    staged.read_text(encoding="utf-8"),
+                    source.read_text(encoding="utf-8"),
+                )
+        validator = (
+            self.repo
+            / "build/live/config/includes.chroot/usr/local/libexec/qeltrion-desktop-validation"
+        )
+        self.assertTrue(validator.stat().st_mode & 0o111)
+
+    def test_regular_desktop_build_removes_stale_ci_validation_fixtures(self):
+        staged_paths = (
+            "build/live/config/includes.chroot/usr/local/libexec/qeltrion-desktop-validation",
+            "build/live/config/includes.chroot/etc/lightdm/lightdm.conf.d/50-qeltrion-validation-autologin.conf",
+            "build/live/config/includes.chroot/etc/xdg/autostart/qeltrion-desktop-validation.desktop",
+        )
+        for relative_path in staged_paths:
+            staged = self.repo / relative_path
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            staged.write_text("stale-ci-only-fixture\\n", encoding="utf-8")
+
+        self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        self.env["QELTRION_DESKTOP_VALIDATION"] = "0"
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for relative_path in staged_paths:
+            with self.subTest(staged_path=relative_path):
+                self.assertFalse((self.repo / relative_path).exists(), relative_path)
 
 if __name__ == "__main__":
     unittest.main()

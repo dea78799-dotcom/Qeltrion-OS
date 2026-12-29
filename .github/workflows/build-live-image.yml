@@ -21,6 +21,12 @@ on:
       - "scripts/qeltrion-processes"
       - "scripts/qeltrion-resources"
       - "scripts/qeltrion-qemu-smoke"
+      - "scripts/qeltrion-boot-validation"
+      - "scripts/qeltrion-verify-screenshot"
+      - "scripts/qeltrion-desktop-validation"
+      - "tests/test_boot_validation.py"
+      - "build/desktop-validation/**"
+      - "build/variants/desktop/package-list.txt"
   workflow_dispatch:
     inputs:
       variant:
@@ -60,6 +66,7 @@ jobs:
             -e QELTRION_SOURCE_SHA="${GITHUB_SHA}" \
             -e QELTRION_RUN_ID="${GITHUB_RUN_ID}" \
             -e QELTRION_DESKTOP_VARIANT="${QELTRION_DESKTOP_VARIANT}" \
+            -e QELTRION_DESKTOP_VALIDATION="${QELTRION_DESKTOP_VARIANT}" \
             -v "${GITHUB_WORKSPACE}:/workspace" \
             -v "${RUNNER_TEMP}/qeltrion-artifacts:/artifacts" \
             -w /workspace \
@@ -76,10 +83,14 @@ jobs:
                 xorriso \
                 squashfs-tools \
                 ca-certificates \
-                qemu-system-x86
+                qemu-system-x86 \
+                ovmf \
+                procps \
+                socat \
+                python3
 
               cd /workspace/build/live
-              sh ./auto/config
+              QELTRION_DESKTOP_VALIDATION="$QELTRION_DESKTOP_VALIDATION" sh ./auto/config
 
               if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
                 test -s config/package-lists/0100-qeltrion-desktop.list.chroot
@@ -101,6 +112,24 @@ jobs:
               echo "P: Verifying generated ISO and SquashFS."
               ISO=live-image-amd64.hybrid.iso
               test -s "$ISO"
+              echo "P: Preserving ISO and build metadata before firmware tests."
+              cp "$ISO" /artifacts/
+              if test -f live-image-amd64.packages; then
+                cp live-image-amd64.packages /artifacts/
+              fi
+              {
+                printf "source_commit=%s\\n" "$QELTRION_SOURCE_SHA"
+                printf "workflow_run_id=%s\\n" "$QELTRION_RUN_ID"
+                printf "build_container=debian:trixie\\n"
+                printf "architecture=amd64\\n"
+                printf "desktop_variant=%s\\n" "$QELTRION_DESKTOP_VARIANT"
+                printf "desktop_validation=%s\\n" "$QELTRION_DESKTOP_VALIDATION"
+                printf "live_build_version="
+                lb --version 2>&1 | head -n 1
+                printf "debootstrap_version="
+                debootstrap --version 2>&1 | head -n 1
+              } > /artifacts/BUILD-INFO.txt
+              (cd /artifacts && sha256sum "$ISO" > SHA256SUMS)
 
               SQUASHFS=$(find binary -type f -name filesystem.squashfs -print -quit)
               test -n "$SQUASHFS"
@@ -171,35 +200,36 @@ jobs:
                 cat /artifacts/ISSUE.txt
               } > /artifacts/IDENTITY-INTEGRATION.txt
 
-              echo "P: Starting QEMU Live boot smoke test."
+              BOOT_VALIDATION_FAILED=0
+              echo "P: Validating the ISO through legacy BIOS firmware."
+              if ! QELTRION_BOOT_TIMEOUT_SECONDS=180 \
+                sh /workspace/scripts/qeltrion-boot-validation bios "$PWD/$ISO" /artifacts/boot-bios; then
+                echo "ERROR: BIOS firmware validation failed; continuing to UEFI validation." >&2
+                BOOT_VALIDATION_FAILED=1
+              fi
+
+              echo "P: Validating the ISO through UEFI firmware (OVMF)."
+              if ! QELTRION_BOOT_TIMEOUT_SECONDS=180 \
+                sh /workspace/scripts/qeltrion-boot-validation uefi "$PWD/$ISO" /artifacts/boot-uefi; then
+                echo "ERROR: UEFI firmware validation failed." >&2
+                BOOT_VALIDATION_FAILED=1
+              fi
+
               if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
-                QELTRION_EXPECT_LIGHTDM=1 QELTRION_QEMU_TIMEOUT_SECONDS=180 \
-                  sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
-              else
-                QELTRION_QEMU_TIMEOUT_SECONDS=120 \
-                  sh /workspace/scripts/qeltrion-qemu-smoke "$PWD/$ISO" /artifacts/qemu-boot.log
+                echo "P: Validating the X.Org/Xfce desktop session and capturing QEMU screenshots."
+                if ! QELTRION_BOOT_TIMEOUT_SECONDS=240 \
+                  sh /workspace/scripts/qeltrion-boot-validation desktop "$PWD/$ISO" /artifacts/desktop; then
+                  echo "ERROR: Desktop session validation failed." >&2
+                  BOOT_VALIDATION_FAILED=1
+                fi
               fi
 
-              echo "P: QEMU smoke test passed; collecting build artifacts."
-              cp "$ISO" /artifacts/
-              if test -f live-image-amd64.packages; then
-                cp live-image-amd64.packages /artifacts/
+              if test "$BOOT_VALIDATION_FAILED" = "1"; then
+                echo "ERROR: One or more Qeltrion boot validations failed; see retained evidence." >&2
+                exit 1
               fi
 
-              {
-                printf "source_commit=%s\n" "$QELTRION_SOURCE_SHA"
-                printf "workflow_run_id=%s\n" "$QELTRION_RUN_ID"
-                printf "build_container=debian:trixie\n"
-                printf "architecture=amd64\n"
-                printf "desktop_variant=%s\n" "$QELTRION_DESKTOP_VARIANT"
-                printf "live_build_version="
-                lb --version 2>&1 | head -n 1
-                printf "debootstrap_version="
-                debootstrap --version 2>&1 | head -n 1
-              } > /artifacts/BUILD-INFO.txt
-
-              cd /artifacts
-              sha256sum "$ISO" > SHA256SUMS
+              echo "P: Qeltrion firmware boot validation completed."
             '
 
       - name: Upload ISO and build evidence

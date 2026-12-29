@@ -134,3 +134,26 @@ The successful QEMU check is a direct-kernel/initramfs serial-console smoke test
 The Xfce/X.Org/LightDM package manifest and the manual `console` / `desktop` workflow input are present. Hosted Desktop run [52291956484](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52291956484) succeeded on 2026-12-28. Its SquashFS checks confirmed the Xfce, X.Org, LightDM, and GTK greeter packages, and the QEMU serial log contained the LightDM service-start marker after 60 seconds. The build artifact is [available here](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52291956484/artifacts/18049780737) (artifact ID `18049780737`). The run proves LightDM service startup in the smoke-test environment, not visible greeter output or a working Xfce user session.
 
 Source CI [52294157537](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52294157537) passed 79 tests and POSIX shell syntax checks on Python 3.11, 3.12, and 3.13. The current Desktop smoke harness still boots an extracted kernel/initramfs directly with QEMU `-kernel` and `-initrd`; it bypasses firmware and the ISO bootloader menu. A graphical QEMU display capture, greeter inspection, unprivileged Xfce session verification, input checks, and a separate BIOS/UEFI boot test remain required. Do not call the Desktop variant visually validated until those checks pass.
+
+
+## Qeltrion Boot Validation V1 — hosted evidence (2026-12-29)
+
+The latest Desktop variant build and boot-validation workflow completed successfully in [GitHub Actions run 52436801726](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52436801726), using source commit `a13e2202d36f021208c7a41083b0e6f320f710b1` and the `desktop` workflow input.
+
+- **Build and image integration:** PASS. Debian Trixie Live Build completed; the generated amd64 ISO and SquashFS were checked. The optional desktop package set (Xfce, X.Org, LightDM, and the GTK greeter) and Qeltrion identity/utilities were verified in the image.
+- **Legacy BIOS:** PASS. QEMU booted the ISO as an optical disk through SeaBIOS and the guest reached the Live serial login/getty marker after 65 seconds.
+- **UEFI:** PASS. QEMU booted the ISO as an optical disk through OVMF with a writable VARS copy; the guest reached the Live serial login/getty marker after 61 seconds.
+- **Desktop session:** PASS. The separate Desktop validation boot used the BIOS path. The guest reported a responsive X.Org display, running LightDM, `xfce4-session`, and `xfce4-panel`; the validation terminal command launched successfully and the guest emitted `QELTRION_DESKTOP_VALIDATION_PASS`. The workflow reported that screenshots were saved.
+- **Screenshot contract:** PASS for the required Xfce-session frame. The validator requires a valid, non-uniform PPM of at least 320×200 pixels. This is a structural/visual-content check, not human confirmation of the exact desktop appearance. The LightDM greeter frame remains diagnostic and must be reviewed manually before claiming that the greeter is visually verified.
+- **Source CI:** PASS in [run 52436509753](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52436509753). All three matrix jobs (Python 3.11, 3.12, and 3.13) completed successfully, including the unit-test and POSIX shell syntax steps.
+
+The uploaded Desktop artifact is [available from run 52436801726](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52436801726/artifacts/18110666626) (artifact ID `18110666626`, reported size 772,797,818 bytes). GitHub listed its artifact archive digest as `sha256:d2510833dcb5ae0cbf687796ebaf8168ca3d7fda1659771b0925d114d469a2b1`. This is the archive digest, not the ISO's `SHA256SUMS` value.
+
+### Remaining validation
+
+- Manually inspect the LightDM greeter screenshot; the current run does not prove that the greeter itself is visually correct.
+- Add deterministic keyboard and pointer interaction checks.
+- Validate resolution changes, TTY recovery, and a documented set of physical amd64 hardware profiles.
+- Run the Desktop session path under UEFI as a separate test if UEFI graphical-session coverage is required.
+
+The run proves the tested ISO build and the listed virtual-machine paths on the recorded source commit. It does not establish physical-hardware support, installer/update readiness, production security, or a complete Qeltrion operating system.

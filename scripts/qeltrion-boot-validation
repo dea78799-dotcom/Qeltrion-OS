@@ -1,0 +1,217 @@
+#!/bin/sh
+set -eu
+
+PROGRAM=${0##*/}
+MODE=${1:-}
+ISO=${2:-}
+EVIDENCE_DIR=${3:-}
+TIMEOUT_SECONDS=${QELTRION_BOOT_TIMEOUT_SECONDS:-180}
+BOOT_MENU_DELAY_SECONDS=${QELTRION_BOOT_MENU_DELAY_SECONDS:-5}
+UEFI_BOOT_MENU_DELAY_SECONDS=${QELTRION_UEFI_BOOT_MENU_DELAY_SECONDS:-20}
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+QEMU_PID=
+MONITOR_SOCKET=
+
+usage() {
+    printf 'Usage: %s bios|uefi|desktop LIVE_ISO EVIDENCE_DIR\n' "$PROGRAM" >&2
+}
+
+fail() {
+    message=$1
+    printf 'FAIL: %s\n' "$message" >&2
+    printf 'status=FAIL\nreason=%s\nmode=%s\n' "$message" "$MODE" > "$EVIDENCE_DIR/result.txt"
+    for file in serial.log qemu-process.log qemu-command.txt screenshot-validation.log firmware-input.log; do
+        if [ -s "$EVIDENCE_DIR/$file" ]; then
+            printf '\n--- %s (last 80 lines) ---\n' "$file" >&2
+            tail -n 80 "$EVIDENCE_DIR/$file" >&2 || true
+        fi
+    done
+    exit 1
+}
+
+cleanup() {
+    if [ -n "$QEMU_PID" ] && kill -0 "$QEMU_PID" 2>/dev/null; then
+        kill "$QEMU_PID" 2>/dev/null || true
+        wait "$QEMU_PID" 2>/dev/null || true
+    fi
+}
+trap cleanup EXIT HUP INT TERM
+
+[ "$#" -eq 3 ] || { usage; exit 2; }
+case "$MODE" in bios|uefi|desktop) ;; *) usage; exit 2 ;; esac
+[ -s "$ISO" ] || { usage; exit 2; }
+case "$TIMEOUT_SECONDS" in ''|*[!0-9]*) printf 'Invalid QELTRION_BOOT_TIMEOUT_SECONDS.\n' >&2; exit 2 ;; esac
+[ "$TIMEOUT_SECONDS" -gt 0 ] || { printf 'Timeout must be greater than zero.\n' >&2; exit 2; }
+case "$BOOT_MENU_DELAY_SECONDS" in *[!0-9]*|'') printf 'Invalid QELTRION_BOOT_MENU_DELAY_SECONDS.\n' >&2; exit 2 ;; esac
+case "$UEFI_BOOT_MENU_DELAY_SECONDS" in *[!0-9]*|'') printf 'Invalid QELTRION_UEFI_BOOT_MENU_DELAY_SECONDS.\n' >&2; exit 2 ;; esac
+
+mkdir -p "$EVIDENCE_DIR"
+: > "$EVIDENCE_DIR/serial.log"
+: > "$EVIDENCE_DIR/qemu-process.log"
+: > "$EVIDENCE_DIR/qemu-command.txt"
+for required in qemu-system-x86_64 grep tail sleep mktemp cp ps socat; do
+    command -v "$required" >/dev/null 2>&1 || fail "Required command is missing: $required"
+done
+if [ "$MODE" = desktop ]; then
+    command -v python3 >/dev/null 2>&1 || fail "Required desktop screenshot validator is missing: python3"
+fi
+
+set -- qemu-system-x86_64 \
+    -m 2048 \
+    -smp 2 \
+    -vga std \
+    -nic none \
+    -no-reboot
+
+if [ "$MODE" = "uefi" ]; then
+    OVMF_CODE=${QELTRION_OVMF_CODE:-}
+    OVMF_VARS=${QELTRION_OVMF_VARS:-}
+    if [ -z "$OVMF_CODE" ]; then
+        for candidate in /usr/share/OVMF/OVMF_CODE.fd /usr/share/OVMF/OVMF_CODE_4M.fd; do
+            if [ -s "$candidate" ]; then OVMF_CODE=$candidate; break; fi
+        done
+    fi
+    if [ -z "$OVMF_VARS" ]; then
+        for candidate in /usr/share/OVMF/OVMF_VARS.fd /usr/share/OVMF/OVMF_VARS_4M.fd; do
+            if [ -s "$candidate" ]; then OVMF_VARS=$candidate; break; fi
+        done
+    fi
+    [ -s "$OVMF_CODE" ] || fail "OVMF_CODE firmware image was not found. Install the ovmf package or set QELTRION_OVMF_CODE."
+    [ -s "$OVMF_VARS" ] || fail "OVMF_VARS template was not found. Install the ovmf package or set QELTRION_OVMF_VARS."
+    cp "$OVMF_VARS" "$EVIDENCE_DIR/OVMF_VARS.fd" || fail "Could not preserve a writable OVMF variable store."
+    set -- "$@" \
+        -machine q35,accel=tcg \
+        -device ich9-ahci,id=ahci \
+        -drive "if=none,id=cdrom0,media=cdrom,readonly=on,file=$ISO" \
+        -device ide-cd,drive=cdrom0,bus=ahci.0 \
+        -boot order=d \
+        -drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE" \
+        -drive "if=pflash,format=raw,file=$EVIDENCE_DIR/OVMF_VARS.fd"
+else
+    set -- "$@" -machine pc,accel=tcg -cdrom "$ISO" -boot order=d
+fi
+
+set -- "$@" -serial "file:$EVIDENCE_DIR/serial.log"
+MONITOR_SOCKET="$EVIDENCE_DIR/qemu-monitor.sock"
+set -- "$@" -vnc 127.0.0.1:1 -monitor "unix:$MONITOR_SOCKET,server=on,wait=off"
+
+
+printf '%s\n' "$@" > "$EVIDENCE_DIR/qemu-command.txt"
+"$@" >> "$EVIDENCE_DIR/qemu-process.log" 2>&1 &
+QEMU_PID=$!
+
+# OVMF needs more time to load GRUB before its default Live entry can accept input.
+if [ "$MODE" = "uefi" ]; then
+    MENU_DELAY_SECONDS=$UEFI_BOOT_MENU_DELAY_SECONDS
+else
+    MENU_DELAY_SECONDS=$BOOT_MENU_DELAY_SECONDS
+fi
+sleep "$MENU_DELAY_SECONDS"
+attempts=0
+while :; do
+    if printf 'sendkey ret\n' | socat -T 8 - "UNIX-CONNECT:$MONITOR_SOCKET" >> "$EVIDENCE_DIR/firmware-input.log" 2>&1; then
+        break
+    fi
+    attempts=$((attempts + 1))
+    [ "$attempts" -lt 15 ] || fail "Could not select the default Live entry in the firmware boot menu."
+    sleep 1
+done
+printf 'key=ret\nselection=default_live_entry\nmenu_delay_seconds=%s\n' "$MENU_DELAY_SECONDS" > "$EVIDENCE_DIR/firmware-input.txt"
+
+capture_screenshot() {
+    label=$1
+    output="$EVIDENCE_DIR/$label.ppm"
+    attempts=0
+    while [ ! -e "$MONITOR_SOCKET" ] && [ "$attempts" -lt 20 ]; do
+        sleep 1
+        attempts=$((attempts + 1))
+    done
+    if [ ! -e "$MONITOR_SOCKET" ]; then
+        printf 'Screenshot not captured: QEMU monitor socket unavailable for %s.\n' "$label" >> "$EVIDENCE_DIR/screenshot-validation.log"
+        return 1
+    fi
+    attempts=0
+    while [ "$attempts" -lt 15 ]; do
+        rm -f "$output"
+        if printf 'screendump %s\n' "$output" | socat -T 8 - "UNIX-CONNECT:$MONITOR_SOCKET" >> "$EVIDENCE_DIR/qemu-process.log" 2>&1 \
+            && python3 "$SCRIPT_DIR/qeltrion-verify-screenshot" "$output" >> "$EVIDENCE_DIR/screenshot-validation.log" 2>&1; then
+            return 0
+        fi
+        sleep 1
+        attempts=$((attempts + 1))
+    done
+    printf 'Screenshot not captured: %s frame was missing, malformed, or visually blank after 15 attempts.\n' "$label" >> "$EVIDENCE_DIR/screenshot-validation.log"
+    return 1
+}
+
+elapsed=0
+GREETER_CAPTURE_ATTEMPTED=0
+GREETER_CAPTURE_STATUS=NOT_CAPTURED
+while [ "$elapsed" -lt "$TIMEOUT_SECONDS" ]; do
+    if [ "$MODE" = desktop ]; then
+        if [ "$GREETER_CAPTURE_ATTEMPTED" -eq 0 ] && grep -Eiq 'Started Light Display Manager|Started lightdm\.service' "$EVIDENCE_DIR/serial.log"; then
+            # The greeter frame is diagnostic only; failure must not mask a working Xfce session.
+            GREETER_CAPTURE_ATTEMPTED=1
+            sleep 3
+            if capture_screenshot desktop-greeter; then
+                GREETER_CAPTURE_STATUS=CAPTURED
+            else
+                printf 'WARNING: LightDM greeter screenshot was unavailable or blank; continuing with guest desktop validation.\n' >> "$EVIDENCE_DIR/screenshot-validation.log"
+            fi
+        fi
+        if grep -Fq 'QELTRION_DESKTOP_VALIDATION_PASS' "$EVIDENCE_DIR/serial.log"; then
+            if [ "$GREETER_CAPTURE_ATTEMPTED" -eq 0 ]; then
+                grep -Eiq 'Started Light Display Manager|Started lightdm\.service' "$EVIDENCE_DIR/serial.log" || fail "The Xfce session ran without any LightDM startup evidence."
+                GREETER_CAPTURE_ATTEMPTED=1
+                sleep 3
+                if capture_screenshot desktop-greeter; then
+                    GREETER_CAPTURE_STATUS=CAPTURED
+                else
+                    printf 'WARNING: LightDM greeter screenshot was unavailable or blank; continuing with guest desktop validation.\n' >> "$EVIDENCE_DIR/screenshot-validation.log"
+                fi
+            fi
+            # A nonblank screenshot of the actual Xfce session remains mandatory for Desktop PASS.
+            capture_screenshot desktop-session || fail "Could not capture a valid Xfce-session QEMU screenshot."
+            cat > "$EVIDENCE_DIR/desktop-validation.txt" <<REPORT
+boot_path=BIOS optical ISO boot
+lightdm_service=observed (diagnostic only)
+greeter_screenshot=$GREETER_CAPTURE_STATUS; semantic greeter review remains required when captured
+xfce_session_screenshot=CAPTURED and non-uniform
+xorg_display=PASS (guest-side xdpyinfo check)
+xfce_session=PASS (guest-side xfce4-session process check)
+xfce_panel=PASS (guest-side xfce4-panel process check)
+terminal_launch=PASS (guest-side xterm launch check)
+keyboard_mouse_interaction=NOT_TESTED
+REPORT
+            printf 'status=PASS\nmode=desktop\nproof=guest X.Org/Xfce/panel/terminal checks plus nonblank Xfce-session screenshot; greeter screenshot is diagnostic only\n' > "$EVIDENCE_DIR/result.txt"
+            printf 'PASS: QEMU BIOS boot reached the guest Xfce validation marker; screenshots saved.\n'
+            exit 0
+        fi
+    elif grep -Eiq 'Started Serial Getty on ttyS0|ttyS0.*login:|login:' "$EVIDENCE_DIR/serial.log"; then
+        printf 'status=PASS\nmode=%s\nproof=guest serial login/getty marker\n' "$MODE" > "$EVIDENCE_DIR/result.txt"
+        printf 'PASS: QEMU %s firmware boot reached the Live serial login/getty marker after %s second(s).\n' "$MODE" "$elapsed"
+        exit 0
+    fi
+
+    PROCESS_STATE=$(ps -o stat= -p "$QEMU_PID" 2>/dev/null || true)
+    case "$PROCESS_STATE" in
+        ''|Z*)
+            QEMU_STATUS=0
+            wait "$QEMU_PID" || QEMU_STATUS=$?
+            QEMU_PID=
+            fail "QEMU exited before the required guest readiness marker (status $QEMU_STATUS)."
+            ;;
+    esac
+    sleep 1
+    elapsed=$((elapsed + 1))
+done
+if [ "$MODE" != desktop ]; then
+    if [ -e "$MONITOR_SOCKET" ] && command -v socat >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+        if capture_screenshot firmware-timeout-screen; then
+            printf 'Firmware timeout screenshot captured for diagnosis.\n'
+        fi
+    else
+        printf 'Firmware timeout screenshot unavailable; monitor socket or capture tools are missing.\n' >> "$EVIDENCE_DIR/screenshot-validation.log"
+    fi
+fi
+fail "QEMU $MODE boot did not reach the required guest readiness marker within $TIMEOUT_SECONDS second(s)."
