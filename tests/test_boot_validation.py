@@ -138,7 +138,7 @@ class BootValidationContractTests(unittest.TestCase):
     def test_desktop_pass_is_not_the_lightdm_service_marker(self):
         source = RUNNER.read_text()
         self.assertIn("Started Light Display Manager", source)
-        self.assertIn("only schedules a screenshot", source)
+        self.assertIn("greeter frame is diagnostic only", source)
         self.assertIn("QELTRION_DESKTOP_VALIDATION_PASS", source)
         self.assertIn("desktop-session", source)
         self.assertNotIn("PASS: LightDM service started", source)
