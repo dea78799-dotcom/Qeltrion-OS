@@ -13,7 +13,7 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 - [ ] Review and approve the foundation documents.
 
 ## Phase 1 — Reproducible Linux image prototype
-**Status:** Hosted Console ISO build and direct-kernel QEMU serial-login validation succeeded in run [52211960751](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52211960751). The optional Desktop ISO passed package checks and a LightDM service-start smoke test in run [52291956484](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52291956484). Source CI passes 79 tests; firmware/bootloader and graphical-session validation remain open.
+**Status:** The hosted Desktop ISO build and complete automated boot-validation workflow passed in [run 52436801726](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52436801726) on 2026-12-29. The ISO reached the Live serial login/getty marker through SeaBIOS (65 seconds) and OVMF UEFI (61 seconds). The Desktop BIOS test reached the X.Org/Xfce guest validation marker and saved the required session screenshot. Source CI [run 52436509753](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52436509753) passed on Python 3.11, 3.12, and 3.13. Manual greeter review, input interaction, physical hardware, and broader desktop usability checks remain open.
 
 - [x] Compare Debian Stable and Testing.
 - [x] Select Debian 13 Trixie Stable; see [ADR 0001](decisions/0001-debian-base.md).
@@ -107,7 +107,8 @@ Reliability, security evidence, and maintainability take priority over adding mo
 - [x] Add an opt-in graphical Live ISO package variant using Xfce, X.Org, and LightDM; keep the default Console package set unchanged.
 - [x] Build the first opt-in Desktop ISO and verify the graphical packages inside SquashFS (run [52214662275](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52214662275)).
 - [x] Run the updated Desktop workflow and observe the LightDM service-start marker in QEMU (run [52291956484](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52291956484)).
-- [ ] Capture and inspect a QEMU display screenshot to confirm the LightDM greeter is visible.
-- [ ] Verify an unprivileged Xfce session, keyboard/pointer, display resolution, and recovery through a TTY in QEMU and on physical amd64 hardware.
-- [ ] Add a full ISO boot test through the bootloader and validate both BIOS and UEFI paths; the current direct-kernel smoke test bypasses them.
-- [ ] Design and implement Qeltrion-specific theme, desktop defaults, application launcher, and graphical Control Center after the desktop baseline is validated.
+- [ ] Visually inspect the optional LightDM greeter screenshot; the automated non-uniform screenshot check applies to the Xfce session frame and does not identify the greeter semantically.
+- [ ] Verify keyboard/pointer interaction, display resolution, TTY recovery, and physical amd64 hardware compatibility.
+- [x] Add full optical-ISO QEMU boot tests through SeaBIOS and OVMF UEFI firmware; both reached the Live serial login/getty marker in run 52436801726.
+- [x] Validate the optional Desktop guest session in QEMU: X.Org, LightDM, Xfce session/panel, xterm launch, and required Xfce-session screenshot check (run 52436801726).
+- [ ] Design and implement Qeltrion-specific theme, desktop defaults, application launcher, and graphical Control Center after manual desktop interaction checks.
