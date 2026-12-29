@@ -1,6 +1,6 @@
 # ADR 0002: Desktop environment for the first graphical prototype
 
-- **Status:** Selected as the first graphical prototype baseline; package manifest and opt-in build workflow are integrated, but graphical ISO and session validation remain pending
+- **Status:** Selected as the first graphical prototype baseline; BIOS and UEFI Desktop guest validation pass in hosted QEMU. Manual input, display, recovery, greeter, and physical-hardware checks remain open.
 - **Date:** 2026-12-28
 - **Decision owners:** Qeltrion maintainers
 
@@ -20,6 +20,8 @@ Initial candidate packages:
 - `xserver-xorg` — X.Org server and driver metapackage.
 - `lightdm` — graphical display/login manager.
 - `lightdm-gtk-greeter` — LightDM login screen.
+
+The normal Desktop manifest contains only the graphical desktop baseline. CI-only guest-test dependencies (`x11-utils`, `procps`, and `xterm`) are kept in `build/desktop-validation/package-list.txt` and staged only when `QELTRION_DESKTOP_VALIDATION=1`; this prevents validation tooling from becoming part of a regular Desktop image.
 
 The package names and availability are confirmed in the official Debian Trixie package archive. The package versions observed on 2026-12-28 were Xfce 4.20.1, LightDM 1.32.0-6+deb13u1, GTK Greeter 2.0.9-1, and X.Org metapackage 1:7.7+24+deb13u1. Package versions can change through Debian security and point updates; the build must use the current signed Trixie repository metadata rather than hard-code these version strings.
 
@@ -58,9 +60,9 @@ Not selected for the first graphical milestone. A custom shell would expand the 
 The first implementation is introduced behind `build/variants/desktop/package-list.txt` and an explicit `desktop` workflow input. The existing Console image remains the default and has passed hosted ISO and QEMU serial-console validation. The Desktop variant must be built and tested independently before it can be considered usable.
 
 - [ ] Confirm package installation succeeds from the official Trixie repositories.
-- [ ] Build a separate graphical Live ISO variant without replacing the current console recovery image.
-- [ ] Verify that LightDM starts and offers an Xfce session in QEMU with a virtual graphics adapter.
-- [ ] Verify desktop session startup as an unprivileged user.
+- [x] Build a separate graphical Live ISO variant without replacing the current console recovery image.
+- [x] Verify the X.Org/Xfce session through SeaBIOS and OVMF UEFI in hosted QEMU; LightDM greeter semantics still need manual visual review.
+- [x] Verify desktop session startup as an unprivileged user, including the read-only service checks and terminal smoke test.
 - [ ] Verify that the terminal utilities and read-only Audit remain available from the graphical session and a TTY.
 - [ ] Record ISO size, package inventory, boot logs, and graphical test evidence.
 - [ ] Test display resolution, keyboard, pointer, shutdown, and restart.
