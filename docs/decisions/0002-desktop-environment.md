@@ -57,7 +57,7 @@ Not selected for the first graphical milestone. A custom shell would expand the 
 
 ## Validation plan
 
-The first implementation is introduced behind `build/variants/desktop/package-list.txt` and an explicit `desktop` workflow input. The existing Console image remains the default and has passed hosted ISO and QEMU serial-console validation. The Desktop variant must be built and tested independently before it can be considered usable.
+The implementation is isolated behind `build/variants/desktop/package-list.txt` and an explicit `desktop` workflow input. The existing Console image remains the default. Hosted Desktop BIOS and UEFI session validation passes, but the optional Desktop variant is not considered fully user-validated until manual greeter, input, display, recovery, and physical-hardware checks are complete.
 
 - [ ] Confirm package installation succeeds from the official Trixie repositories.
 - [x] Build a separate graphical Live ISO variant without replacing the current console recovery image.
