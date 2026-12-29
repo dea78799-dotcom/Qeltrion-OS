@@ -221,6 +221,29 @@ jobs:
                 cat /artifacts/ISSUE.txt
               } > /artifacts/IDENTITY-INTEGRATION.txt
 
+              echo "P: Capturing non-secret account, sudo policy, and file-permission evidence."
+              unsquashfs -cat "$SQUASHFS" etc/passwd > /artifacts/ETC-PASSWD.txt
+              unsquashfs -cat "$SQUASHFS" etc/group > /artifacts/ETC-GROUP.txt
+              {
+                if grep -Fq 'etc/sudoers' /tmp/qeltrion-squashfs-files.txt; then
+                  grep -E 'etc/sudoers' /tmp/qeltrion-squashfs-files.txt
+                else
+                  printf 'sudoers_file=NOT_PRESENT_IN_STATIC_ROOTFS\\n'
+                fi
+                if grep -Fq 'etc/sudoers.d/' /tmp/qeltrion-squashfs-files.txt; then
+                  grep -E 'etc/sudoers.d/' /tmp/qeltrion-squashfs-files.txt
+                else
+                  printf 'sudoers_dropins=NOT_PRESENT_IN_STATIC_ROOTFS\\n'
+                fi
+              } > /artifacts/SUDOERS-POLICY-INVENTORY.txt
+              grep -E 'qeltrion-(audit|identity|time|battery|apps|control|info|processes|resources|services)' \
+                /tmp/qeltrion-squashfs-files.txt > /artifacts/FILE-PERMISSIONS.txt
+              {
+                printf 'runtime_live_user=NOT_VERIFIED_BY_STATIC_SQUASHFS_INSPECTION\\n'
+                printf 'runtime_sudo_access=NOT_VERIFIED_BY_STATIC_SQUASHFS_INSPECTION\\n'
+                printf 'note=Debian live-config may create or configure the live user during boot.\\n'
+              } > /artifacts/RUNTIME-ACCOUNT-LIMITATIONS.txt
+
               BOOT_VALIDATION_FAILED=0
               echo "P: Validating the ISO through legacy BIOS firmware."
               if ! QELTRION_BOOT_TIMEOUT_SECONDS=180 \
