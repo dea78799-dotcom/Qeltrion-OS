@@ -422,5 +422,12 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.assertIn("grep -E 'qeltrion-(audit|identity|time|battery|apps|control|info|processes|resources|services)'", workflow)
         self.assertIn('/artifacts/FILE-PERMISSIONS.txt', workflow)
 
+
+    def test_container_build_script_does_not_break_outer_single_quote(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        run_script = workflow.split("        run: |", 1)[1].split("\n      - name:", 1)[0]
+        container_script = run_script.split("bash -Eeuo pipefail -c '", 1)[1].rsplit("\n            '", 1)[0]
+        self.assertNotIn("'", container_script)
+
 if __name__ == "__main__":
     unittest.main()
