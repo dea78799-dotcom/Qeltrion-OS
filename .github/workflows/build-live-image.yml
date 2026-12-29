@@ -41,6 +41,11 @@ on:
         options:
           - console
           - desktop
+      desktop_validation:
+        description: "Opt in to CI-only Xfce validation and temporary LightDM autologin"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -62,6 +67,7 @@ jobs:
         shell: bash
         env:
           QELTRION_DESKTOP_VARIANT: ${{ github.event_name == 'workflow_dispatch' && inputs.variant == 'desktop' && '1' || '0' }}
+          QELTRION_DESKTOP_VALIDATION: ${{ github.event_name == 'workflow_dispatch' && inputs.variant == 'desktop' && inputs.desktop_validation && '1' || '0' }}
         run: |
           set -Eeuo pipefail
           mkdir -p "${RUNNER_TEMP}/qeltrion-artifacts"
@@ -70,7 +76,7 @@ jobs:
             -e QELTRION_SOURCE_SHA="${GITHUB_SHA}" \
             -e QELTRION_RUN_ID="${GITHUB_RUN_ID}" \
             -e QELTRION_DESKTOP_VARIANT="${QELTRION_DESKTOP_VARIANT}" \
-            -e QELTRION_DESKTOP_VALIDATION="${QELTRION_DESKTOP_VARIANT}" \
+            -e QELTRION_DESKTOP_VALIDATION="${QELTRION_DESKTOP_VALIDATION}" \
             -v "${GITHUB_WORKSPACE}:/workspace" \
             -v "${RUNNER_TEMP}/qeltrion-artifacts:/artifacts" \
             -w /workspace \
