@@ -63,6 +63,48 @@ class LiveBuildConfigTests(unittest.TestCase):
             source.read_text(encoding="utf-8"),
         )
 
+    def test_desktop_validation_stages_ci_only_package_manifest(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        self.env["QELTRION_DESKTOP_VALIDATION"] = "1"
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = self.repo / "build/desktop-validation/package-list.txt"
+        staged = (
+            self.repo
+            / "build/live/config/package-lists/0200-qeltrion-desktop-validation.list.chroot"
+        )
+        self.assertTrue(staged.is_file())
+        self.assertEqual(
+            staged.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+        desktop_manifest = (
+            self.repo / "build/live/config/package-lists/0100-qeltrion-desktop.list.chroot"
+        ).read_text(encoding="utf-8").splitlines()
+        for package in ("x11-utils", "procps", "xterm"):
+            self.assertNotIn(package, desktop_manifest)
+
+    def test_regular_desktop_build_removes_stale_ci_only_package_manifest(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        staged = (
+            self.repo
+            / "build/live/config/package-lists/0200-qeltrion-desktop-validation.list.chroot"
+        )
+        staged.parent.mkdir(parents=True, exist_ok=True)
+        staged.write_text("stale-ci-package\\n", encoding="utf-8")
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(staged.exists())
+
+    def test_desktop_validation_fails_when_ci_package_manifest_is_missing(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        self.env["QELTRION_DESKTOP_VALIDATION"] = "1"
+        source = self.repo / "build/desktop-validation/package-list.txt"
+        source.unlink(missing_ok=True)
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("desktop validation package manifest", result.stderr.lower())
+
     def test_invalid_desktop_variant_value_is_rejected(self):
         self.env["QELTRION_DESKTOP_VARIANT"] = "yes"
         result = self._run_config()
