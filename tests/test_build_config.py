@@ -19,7 +19,7 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.bin.mkdir()
         lb = self.bin / "lb"
         lb.write_text(
-            "#!/bin/sh\nprintf '%s\n' \"$*\" > \"$LB_ARGS\"\n",
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" > \"$LB_ARGS\"\n",
             encoding="utf-8",
         )
         lb.chmod(0o755)
@@ -43,7 +43,7 @@ class LiveBuildConfigTests(unittest.TestCase):
             / "build/live/config/package-lists/0100-qeltrion-desktop.list.chroot"
         )
         staged.parent.mkdir(parents=True, exist_ok=True)
-        staged.write_text("stale-desktop-package\n", encoding="utf-8")
+        staged.write_text("stale-desktop-package\\n", encoding="utf-8")
         result = self._run_config()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(staged.exists())
@@ -391,7 +391,7 @@ class LiveBuildConfigTests(unittest.TestCase):
         for relative_path in staged_paths:
             staged = self.repo / relative_path
             staged.parent.mkdir(parents=True, exist_ok=True)
-            staged.write_text("stale-ci-only-fixture\n", encoding="utf-8")
+            staged.write_text("stale-ci-only-fixture\\n", encoding="utf-8")
 
         self.env["QELTRION_DESKTOP_VARIANT"] = "1"
         self.env["QELTRION_DESKTOP_VALIDATION"] = "0"
