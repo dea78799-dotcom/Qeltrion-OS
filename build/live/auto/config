@@ -136,17 +136,17 @@ fi
 
 if [ "$DESKTOP_VALIDATION" = "1" ]; then
     if [ ! -f "$DESKTOP_VALIDATION_LIST_SOURCE" ]; then
-        printf 'ERROR: Desktop validation package manifest is missing: %s\\n' "$DESKTOP_VALIDATION_LIST_SOURCE" >&2
+        printf 'ERROR: Desktop validation package manifest is missing: %s\n' "$DESKTOP_VALIDATION_LIST_SOURCE" >&2
         exit 1
     fi
     for source in "$DESKTOP_VALIDATION_SOURCE" "$DESKTOP_VALIDATION_AUTOLOGIN_SOURCE" "$DESKTOP_VALIDATION_AUTOSTART_SOURCE"; do
-        [ -f "$source" ] || { printf 'ERROR: Desktop validation fixture is missing: %s\\n' "$source" >&2; exit 1; }
+        [ -f "$source" ] || { printf 'ERROR: Desktop validation fixture is missing: %s\n' "$source" >&2; exit 1; }
     done
     install -D -m 0644 "$DESKTOP_VALIDATION_LIST_SOURCE" "$DESKTOP_VALIDATION_LIST_DEST"
     install -D -m 0755 "$DESKTOP_VALIDATION_SOURCE" "$DESKTOP_VALIDATION_DEST"
     install -D -m 0644 "$DESKTOP_VALIDATION_AUTOLOGIN_SOURCE" "$DESKTOP_VALIDATION_AUTOLOGIN_DEST"
     install -D -m 0644 "$DESKTOP_VALIDATION_AUTOSTART_SOURCE" "$DESKTOP_VALIDATION_AUTOSTART_DEST"
-    printf 'P: Enabled CI-only desktop packages, LightDM autologin, and Xfce guest validation.\\n'
+    printf 'P: Enabled CI-only desktop packages, LightDM autologin, and Xfce guest validation.\n'
 else
     rm -f "$DESKTOP_VALIDATION_LIST_DEST" "$DESKTOP_VALIDATION_DEST" "$DESKTOP_VALIDATION_AUTOLOGIN_DEST" "$DESKTOP_VALIDATION_AUTOSTART_DEST"
 fi
