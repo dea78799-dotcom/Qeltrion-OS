@@ -116,7 +116,7 @@ class BootValidationContractTests(unittest.TestCase):
         self.assertIn("firmware-input.txt", source)
         selection_block = source.split("# OVMF needs more time to load GRUB", 1)[1].split("capture_screenshot()", 1)[0]
         self.assertIn("sendkey ret", selection_block)
-        self.assertIn('if [ "$MODE" = "uefi" ]; then', selection_block)
+        self.assertIn('if [ "$FIRMWARE_MODE" = "uefi" ]; then', selection_block)
         self.assertNotIn("if [ \"$MODE\" != desktop ]; then", selection_block)
 
     def test_bios_mode_boots_the_iso_through_firmware(self):
