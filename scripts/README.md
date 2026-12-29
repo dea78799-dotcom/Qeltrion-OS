@@ -146,6 +146,7 @@ Menu actions:
 - System overview via `qeltrion-info status`.
 - Running-process inventory via `qeltrion-processes list`.
 - CPU, memory, swap, disk, and uptime metrics via `qeltrion-resources status`.
+- Service-manager state via `qeltrion-services status`.
 
 The menu checks whether each utility is installed before invoking it, reports unavailable commands, and continues after a utility returns a non-zero status. It does not elevate privileges, install packages, change settings, or launch desktop applications. It is a text menu, not a graphical desktop shell.
 
@@ -205,3 +206,20 @@ The normal Live image remains text-console-only. The optional desktop package se
 The first graphical prototype package set is Xfce on X.Org with LightDM and its GTK greeter. To request this variant in GitHub Actions, open the Qeltrion Live ISO Builder workflow, choose `desktop` in the `variant` input, and run the workflow. The default `console` variant does not stage these packages.
 
 The current desktop-variant checks verify package installation and expected files inside SquashFS. The shared QEMU smoke test still verifies the serial console only; it does not prove that LightDM displays a login screen or that an Xfce user session works. Those graphical checks remain a separate validation milestone. See [ADR 0002](../docs/decisions/0002-desktop-environment.md).
+
+
+## Qeltrion Services
+
+The read-only `qeltrion-services` utility reports the service-manager state and lists systemd service units:
+
+```sh
+qeltrion-services status
+qeltrion-services list
+qeltrion-services failed
+```
+
+- `status` reports systemd's overall state. A `degraded` state is displayed as a warning rather than hidden as a command failure.
+- `list` lists loaded service units, including inactive units.
+- `failed` lists failed service units.
+
+The utility delegates inspection to Debian's existing `systemctl`; it is not a new init system or service manager. V1 is strictly read-only: start, stop, restart, enable, and disable operations are not implemented. When systemd or its system bus is unavailable, the command reports an error instead of presenting the system as healthy. The `QELTRION_SYSTEMCTL` environment variable is intended for isolated fixture tests.

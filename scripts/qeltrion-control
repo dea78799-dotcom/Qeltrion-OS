@@ -10,6 +10,7 @@ usage() {
     printf '  5) System information\n'
     printf '  6) Running processes (read-only)\n'
     printf '  7) Resource Monitor (CPU/RAM/Disk)\n'
+    printf '  8) System services (read-only)\n'
     printf '  0) Exit\n'
 }
 
@@ -47,12 +48,13 @@ while :; do
         5) run_tool qeltrion-info status ;;
         6) run_tool qeltrion-processes list ;;
         7) run_tool qeltrion-resources status ;;
+        8) run_tool qeltrion-services status ;;
         0)
             printf 'Leaving Qeltrion Control Center.\n'
             exit 0
             ;;
         *)
-            printf 'Invalid selection. Choose 0, 1, 2, 3, 4, 5, 6, or 7.\n\n'
+            printf 'Invalid selection. Choose 0, 1, 2, 3, 4, 5, 6, 7, or 8.\n\n'
             ;;
     esac
 done

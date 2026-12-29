@@ -21,6 +21,8 @@ PROCESS_SOURCE="$REPO_ROOT/scripts/qeltrion-processes"
 PROCESS_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-processes"
 RESOURCE_SOURCE="$REPO_ROOT/scripts/qeltrion-resources"
 RESOURCE_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-resources"
+SERVICES_SOURCE="$REPO_ROOT/scripts/qeltrion-services"
+SERVICES_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-services"
 DESKTOP_LIST_SOURCE="$REPO_ROOT/build/variants/desktop/package-list.txt"
 DESKTOP_LIST_DEST="$SCRIPT_DIR/../config/package-lists/0100-qeltrion-desktop.list.chroot"
 DESKTOP_VALIDATION_SOURCE="$REPO_ROOT/scripts/qeltrion-desktop-validation"
@@ -77,6 +79,11 @@ if [ ! -f "$RESOURCE_SOURCE" ]; then
     exit 1
 fi
 
+if [ ! -f "$SERVICES_SOURCE" ]; then
+    printf 'ERROR: Required Qeltrion service monitor is missing: %s\n' "$SERVICES_SOURCE" >&2
+    exit 1
+fi
+
 case "$DESKTOP_VARIANT" in
     0) [ "$DESKTOP_VALIDATION" = "0" ] || { printf 'ERROR: Desktop validation requires the desktop variant.\n' >&2; exit 2; } ;;
     1)
@@ -117,6 +124,7 @@ install -D -m 0755 "$CONTROL_SOURCE" "$CONTROL_DEST"
 install -D -m 0755 "$INFO_SOURCE" "$INFO_DEST"
 install -D -m 0755 "$PROCESS_SOURCE" "$PROCESS_DEST"
 install -D -m 0755 "$RESOURCE_SOURCE" "$RESOURCE_DEST"
+install -D -m 0755 "$SERVICES_SOURCE" "$SERVICES_DEST"
 if [ "$DESKTOP_VARIANT" = "1" ]; then
     install -D -m 0644 "$DESKTOP_LIST_SOURCE" "$DESKTOP_LIST_DEST"
     printf 'P: Enabled optional Qeltrion graphical desktop package set.\n'
