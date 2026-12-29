@@ -103,6 +103,7 @@ Reliability, security evidence, and maintainability take priority over adding mo
 - [x] Add qeltrion-processes for a read-only PID, process-name, state, and resident-memory inventory; do not expose command lines or environment variables.
 - [x] Add qeltrion-resources for CPU utilization, logical CPU count, load averages, RAM/swap, root filesystem capacity, and uptime, with a terminal watch mode.
 - [x] Add qeltrion-services for read-only systemd state, service-unit inventory, and failed-unit inventory; keep all service mutation operations out of V1.
+- [ ] Verify qeltrion-services status/list/failed from the unprivileged QEMU desktop guest and preserve the system-state result as CI evidence.
 - [x] Confirm all 79 unit tests on Python 3.11, 3.12, and 3.13 (GitHub Actions run [52294157537](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52294157537)).
 - [x] Verify the Qeltrion utility scripts and identity metadata inside the generated Console SquashFS and pass the QEMU boot smoke test (run 52211960751).
 - [x] Add an opt-in graphical Live ISO package variant using Xfce, X.Org, and LightDM; keep the default Console package set unchanged.
