@@ -225,10 +225,17 @@ jobs:
               fi
 
               if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
-                echo "P: Validating the X.Org/Xfce desktop session and capturing QEMU screenshots."
+                echo "P: Validating the X.Org/Xfce desktop session through BIOS and capturing QEMU screenshots."
                 if ! QELTRION_BOOT_TIMEOUT_SECONDS=240 \
                   sh /workspace/scripts/qeltrion-boot-validation desktop "$PWD/$ISO" /artifacts/desktop; then
-                  echo "ERROR: Desktop session validation failed." >&2
+                  echo "ERROR: BIOS Desktop session validation failed." >&2
+                  BOOT_VALIDATION_FAILED=1
+                fi
+
+                echo "P: Validating the X.Org/Xfce desktop session through UEFI (OVMF)."
+                if ! QELTRION_BOOT_TIMEOUT_SECONDS=300 \
+                  sh /workspace/scripts/qeltrion-boot-validation desktop-uefi "$PWD/$ISO" /artifacts/desktop-uefi; then
+                  echo "ERROR: UEFI Desktop session validation failed." >&2
                   BOOT_VALIDATION_FAILED=1
                 fi
               fi
