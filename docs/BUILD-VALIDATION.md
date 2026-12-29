@@ -157,3 +157,23 @@ The uploaded Desktop artifact is [available from run 52436801726](https://github
 - Run the Desktop session path under UEFI as a separate test if UEFI graphical-session coverage is required.
 
 The run proves the tested ISO build and the listed virtual-machine paths on the recorded source commit. It does not establish physical-hardware support, installer/update readiness, production security, or a complete Qeltrion operating system.
+
+
+## Latest Desktop package-separation validation (2026-12-29)
+
+The final-head source CI [run 52448629356](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52448629356) completed successfully on source commit `f3d0466c687dc9ccab7c33e916067729a4225eb5`. It passed 115 tests on each of Python 3.11, 3.12, and 3.13 (345 test executions total), plus the configured POSIX shell syntax checks.
+
+The separate Desktop ISO build and guest-validation workflow [run 52503949790](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52503949790) completed successfully on the same source commit. The Debian Trixie build, artifact upload, and Desktop SquashFS package checks passed. The workflow verified the CI-only validation packages in the validation image, then ran the ISO through SeaBIOS and OVMF UEFI. Both firmware modes reached the guest serial login/getty marker and the X.Org/Xfce Desktop guest-validation marker. The guest checks cover LightDM, Xfce session and panel, terminal launch, read-only `qeltrion-services` checks, and a valid non-uniform Xfce-session screenshot.
+
+The normal Desktop manifest contains the graphical baseline only; `x11-utils`, `procps`, and `xterm` are staged separately for CI validation. The existing `scripts/qeltrion-audit` was not changed in this package-separation work.
+
+The uploaded GitHub artifact is [available from run 52503949790](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52503949790/artifacts/18137422904) (artifact ID `18137422904`). The reported SHA-256 `02eaa091afb6a6bd3431e17240de8a6d92a980be1361c01c27b2cd5d6cf0f356` is the artifact archive digest, not an independently verified ISO SHA-256.
+
+### Remaining manual validation
+
+- Visually inspect the LightDM greeter screenshot; the automated screenshot contract does not semantically identify the greeter.
+- Test keyboard and pointer interaction.
+- Test display resolution changes and TTY recovery.
+- Test on physical amd64 hardware.
+
+These checks are not established by the hosted QEMU guest tests. The successful build and CI runs do not establish production security, installer/update readiness, or a complete Qeltrion OS.
