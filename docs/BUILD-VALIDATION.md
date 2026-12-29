@@ -1,5 +1,12 @@
 # First Live Image Validation
 
+## Current status (2026-12-29)
+
+The historical sections below preserve earlier test snapshots. The latest Desktop evidence is run [52503949790](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52503949790): the Desktop ISO passed BIOS and UEFI optical boot, guest X.Org/Xfce session and panel checks, terminal launch, read-only service queries, and non-uniform session screenshot validation. The LightDM greeter still needs human visual review; keyboard/pointer interaction, resolution changes, TTY recovery, and physical hardware remain untested.
+
+The Desktop validation profile is explicitly opt-in through the `workflow_dispatch` boolean input `desktop_validation` (default `false`). A normal manual Desktop build does not include temporary LightDM autologin or CI-only packages. Enable the input only when intentionally building the automated guest-validation image.
+
+
 ## Result
 
 The first Debian Live image build completed successfully on 2026-12-27. The generated image booted in QEMU to a usable Debian text console with automatic live-user login.
@@ -84,7 +91,7 @@ The automated CI workflow covers the fixture-based unit tests and shell syntax. 
 ## Limitations
 
 - The default Console image is a text-console Debian Live prototype.
-- An opt-in Xfce/X.Org/LightDM Desktop package variant is staged separately. Hosted package checks and a LightDM service-start marker have passed, but a visible greeter and working Xfce session have not been confirmed.
+- The optional Xfce/X.Org/LightDM Desktop variant has passed hosted BIOS/UEFI guest-session checks in run [52503949790](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52503949790); greeter visual review, input, resolution, TTY recovery, and physical-hardware checks remain open.
 - No Qeltrion-specific hardening profile, curated defensive tool collection, installer, or update workflow has been implemented or validated.
 - The audit is a read-only inventory tool, not a complete security audit.
 - A successful build, test suite, and QEMU smoke test do not establish production readiness.
