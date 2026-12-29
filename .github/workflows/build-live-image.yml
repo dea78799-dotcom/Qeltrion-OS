@@ -203,13 +203,13 @@ jobs:
               unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-services > /artifacts/QELTRION-SERVICES-SCRIPT
               cmp /workspace/scripts/qeltrion-services /artifacts/QELTRION-SERVICES-SCRIPT
               dash -n /artifacts/QELTRION-SERVICES-SCRIPT
-              grep -Fx 'ID=qeltrion' /artifacts/OS-RELEASE.txt > /dev/null
-              grep -Fx 'ID_LIKE=debian' /artifacts/OS-RELEASE.txt > /dev/null
+              grep -Fx "ID=qeltrion" /artifacts/OS-RELEASE.txt > /dev/null
+              grep -Fx "ID_LIKE=debian" /artifacts/OS-RELEASE.txt > /dev/null
               grep -Fx "VERSION_ID=\"0.1\"" /artifacts/OS-RELEASE.txt > /dev/null
-              grep -Fx 'DEBIAN_CODENAME=trixie' /artifacts/OS-RELEASE.txt > /dev/null
+              grep -Fx "DEBIAN_CODENAME=trixie" /artifacts/OS-RELEASE.txt > /dev/null
 
               unsquashfs -cat "$SQUASHFS" etc/hostname > /artifacts/HOSTNAME.txt
-              grep -Fx 'qeltrion' /artifacts/HOSTNAME.txt > /dev/null
+              grep -Fx "qeltrion" /artifacts/HOSTNAME.txt > /dev/null
               unsquashfs -cat "$SQUASHFS" etc/issue > /artifacts/ISSUE.txt
               grep -F "Qeltrion OS 0.1 Prototype" /artifacts/ISSUE.txt > /dev/null
               {
@@ -225,23 +225,23 @@ jobs:
               unsquashfs -cat "$SQUASHFS" etc/passwd > /artifacts/ETC-PASSWD.txt
               unsquashfs -cat "$SQUASHFS" etc/group > /artifacts/ETC-GROUP.txt
               {
-                if grep -Fq 'etc/sudoers' /tmp/qeltrion-squashfs-files.txt; then
-                  grep -E 'etc/sudoers' /tmp/qeltrion-squashfs-files.txt
+                if grep -Fq "etc/sudoers" /tmp/qeltrion-squashfs-files.txt; then
+                  grep -E "etc/sudoers" /tmp/qeltrion-squashfs-files.txt
                 else
-                  printf 'sudoers_file=NOT_PRESENT_IN_STATIC_ROOTFS\\n'
+                  printf "sudoers_file=NOT_PRESENT_IN_STATIC_ROOTFS\\n"
                 fi
-                if grep -Fq 'etc/sudoers.d/' /tmp/qeltrion-squashfs-files.txt; then
-                  grep -E 'etc/sudoers.d/' /tmp/qeltrion-squashfs-files.txt
+                if grep -Fq "etc/sudoers.d/" /tmp/qeltrion-squashfs-files.txt; then
+                  grep -E "etc/sudoers.d/" /tmp/qeltrion-squashfs-files.txt
                 else
-                  printf 'sudoers_dropins=NOT_PRESENT_IN_STATIC_ROOTFS\\n'
+                  printf "sudoers_dropins=NOT_PRESENT_IN_STATIC_ROOTFS\\n"
                 fi
               } > /artifacts/SUDOERS-POLICY-INVENTORY.txt
-              grep -E 'qeltrion-(audit|identity|time|battery|apps|control|info|processes|resources|services)' \
+              grep -E "qeltrion-(audit|identity|time|battery|apps|control|info|processes|resources|services)" \
                 /tmp/qeltrion-squashfs-files.txt > /artifacts/FILE-PERMISSIONS.txt
               {
-                printf 'runtime_live_user=NOT_VERIFIED_BY_STATIC_SQUASHFS_INSPECTION\\n'
-                printf 'runtime_sudo_access=NOT_VERIFIED_BY_STATIC_SQUASHFS_INSPECTION\\n'
-                printf 'note=Debian live-config may create or configure the live user during boot.\\n'
+                printf "runtime_live_user=NOT_VERIFIED_BY_STATIC_SQUASHFS_INSPECTION\\n"
+                printf "runtime_sudo_access=NOT_VERIFIED_BY_STATIC_SQUASHFS_INSPECTION\\n"
+                printf "note=Debian live-config may create or configure the live user during boot.\\n"
               } > /artifacts/RUNTIME-ACCOUNT-LIMITATIONS.txt
 
               BOOT_VALIDATION_FAILED=0
