@@ -54,7 +54,7 @@ Run the standard-library test suite from the repository root:
 python3 -m unittest discover -s tests -v
 ~~~
 
-The 76 tests use temporary fixture files and stub commands. They cover credential/hash redaction, safe and unsafe APT configuration, APT source authentication-bypass options in both traditional and deb822 formats, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, read-only command use, Live-build staging, Qeltrion identity behavior, clock status, timestamp differences, battery sysfs reporting, desktop-entry filtering, process inventory parsing and privacy boundaries, resource sampling and fallback behavior, optional desktop-variant staging, and QEMU smoke-helper behavior. GitHub Actions runs the full suite on Python 3.11, 3.12, and 3.13. The Audit tests also verify that a detected insecure APT override produces a non-zero exit status.
+The standard-library test suite uses temporary fixture files and stub commands. They cover credential/hash redaction, safe and unsafe APT configuration, APT source authentication-bypass options in both traditional and deb822 formats, warning behavior when optional tools are missing, report-file permissions and overwrite protection, CLI validation, read-only command use, Live-build staging, Qeltrion identity behavior, clock status, timestamp differences, battery sysfs reporting, desktop-entry filtering, process inventory parsing and privacy boundaries, resource sampling and fallback behavior, optional desktop-variant staging, and QEMU smoke-helper behavior. GitHub Actions runs the full suite on Python 3.11, 3.12, and 3.13. The Audit tests also verify that a detected insecure APT override produces a non-zero exit status.
 
 The utility has been executed inside the rebuilt QEMU Live image. Running it with administrative privileges completed with `SUMMARY: PASS`. This confirms that the available collectors completed; it is not a security score, vulnerability scan, or proof of an effective firewall policy. The full inventory report has not yet been archived as a project evidence artifact.
 
@@ -146,6 +146,7 @@ Menu actions:
 - System overview via `qeltrion-info status`.
 - Running-process inventory via `qeltrion-processes list`.
 - CPU, memory, swap, disk, and uptime metrics via `qeltrion-resources status`.
+- Service-manager state via `qeltrion-services status`.
 
 The menu checks whether each utility is installed before invoking it, reports unavailable commands, and continues after a utility returns a non-zero status. It does not elevate privileges, install packages, change settings, or launch desktop applications. It is a text menu, not a graphical desktop shell.
 
@@ -204,4 +205,21 @@ The normal Live image remains text-console-only. The optional desktop package se
 
 The first graphical prototype package set is Xfce on X.Org with LightDM and its GTK greeter. To request this variant in GitHub Actions, open the Qeltrion Live ISO Builder workflow, choose `desktop` in the `variant` input, and run the workflow. The default `console` variant does not stage these packages.
 
-The current desktop-variant checks verify package installation and expected files inside SquashFS. The shared QEMU smoke test still verifies the serial console only; it does not prove that LightDM displays a login screen or that an Xfce user session works. Those graphical checks remain a separate validation milestone. See [ADR 0002](../docs/decisions/0002-desktop-environment.md).
+Hosted Desktop validation now boots the optical ISO through both SeaBIOS and OVMF UEFI. Each graphical session verifies X.Org/Xfce, the panel, LightDM, the terminal launch, read-only system-service queries from the unprivileged guest, and a required non-uniform Xfce-session screenshot. Latest-source evidence: [Desktop workflow run 52445002627](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52445002627) passed both the BIOS and UEFI guest sessions. The LightDM greeter screenshot still needs human visual review; keyboard/pointer interaction, display-resolution changes, TTY recovery, and physical hardware remain outside the automated V1 checks. See [Boot Validation V1](../build/live/BOOT-VALIDATION-V1.md) and [ADR 0002](../docs/decisions/0002-desktop-environment.md).
+
+
+## Qeltrion Services
+
+The read-only `qeltrion-services` utility reports the service-manager state and lists systemd service units:
+
+```sh
+qeltrion-services status
+qeltrion-services list
+qeltrion-services failed
+```
+
+- `status` reports systemd's overall state. A `degraded` state is displayed as a warning rather than hidden as a command failure.
+- `list` lists loaded service units, including inactive units.
+- `failed` lists failed service units.
+
+The utility delegates inspection to Debian's existing `systemctl`; it is not a new init system or service manager. V1 is strictly read-only: start, stop, restart, enable, and disable operations are not implemented. When systemd or its system bus is unavailable, the command reports an error instead of presenting the system as healthy. The `QELTRION_SYSTEMCTL` environment variable is intended for isolated fixture tests.

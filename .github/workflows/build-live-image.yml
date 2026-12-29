@@ -20,11 +20,15 @@ on:
       - "scripts/qeltrion-info"
       - "scripts/qeltrion-processes"
       - "scripts/qeltrion-resources"
+      - "scripts/qeltrion-services"
       - "scripts/qeltrion-qemu-smoke"
       - "scripts/qeltrion-boot-validation"
       - "scripts/qeltrion-verify-screenshot"
       - "scripts/qeltrion-desktop-validation"
       - "tests/test_boot_validation.py"
+      - "tests/test_services.py"
+      - "tests/test_control.py"
+      - "tests/test_build_config.py"
       - "build/desktop-validation/**"
       - "build/variants/desktop/package-list.txt"
   workflow_dispatch:
@@ -105,6 +109,7 @@ jobs:
               test -x config/includes.chroot/usr/local/bin/qeltrion-info
               test -x config/includes.chroot/usr/local/bin/qeltrion-processes
               test -x config/includes.chroot/usr/local/bin/qeltrion-resources
+              test -x config/includes.chroot/usr/local/bin/qeltrion-services
 
               lb build 2>&1 | tee build.log | tee /artifacts/build.log
               test -s /artifacts/build.log
@@ -182,6 +187,10 @@ jobs:
               unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-resources > /artifacts/QELTRION-RESOURCES-SCRIPT
               cmp /workspace/scripts/qeltrion-resources /artifacts/QELTRION-RESOURCES-SCRIPT
               dash -n /artifacts/QELTRION-RESOURCES-SCRIPT
+              grep -F "usr/local/bin/qeltrion-services" /tmp/qeltrion-squashfs-files.txt > /artifacts/SERVICES-INTEGRATION.txt
+              unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-services > /artifacts/QELTRION-SERVICES-SCRIPT
+              cmp /workspace/scripts/qeltrion-services /artifacts/QELTRION-SERVICES-SCRIPT
+              dash -n /artifacts/QELTRION-SERVICES-SCRIPT
               grep -Fx 'ID=qeltrion' /artifacts/OS-RELEASE.txt > /dev/null
               grep -Fx 'ID_LIKE=debian' /artifacts/OS-RELEASE.txt > /dev/null
               grep -Fx "VERSION_ID=\"0.1\"" /artifacts/OS-RELEASE.txt > /dev/null
@@ -216,10 +225,17 @@ jobs:
               fi
 
               if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
-                echo "P: Validating the X.Org/Xfce desktop session and capturing QEMU screenshots."
+                echo "P: Validating the X.Org/Xfce desktop session through BIOS and capturing QEMU screenshots."
                 if ! QELTRION_BOOT_TIMEOUT_SECONDS=240 \
                   sh /workspace/scripts/qeltrion-boot-validation desktop "$PWD/$ISO" /artifacts/desktop; then
-                  echo "ERROR: Desktop session validation failed." >&2
+                  echo "ERROR: BIOS Desktop session validation failed." >&2
+                  BOOT_VALIDATION_FAILED=1
+                fi
+
+                echo "P: Validating the X.Org/Xfce desktop session through UEFI (OVMF)."
+                if ! QELTRION_BOOT_TIMEOUT_SECONDS=300 \
+                  sh /workspace/scripts/qeltrion-boot-validation desktop-uefi "$PWD/$ISO" /artifacts/desktop-uefi; then
+                  echo "ERROR: UEFI Desktop session validation failed." >&2
                   BOOT_VALIDATION_FAILED=1
                 fi
               fi

@@ -227,6 +227,27 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("resource", result.stderr.lower())
 
+    def test_auto_config_installs_executable_service_monitor(self):
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = self.repo / "scripts/qeltrion-services"
+        installed = (
+            self.repo
+            / "build/live/config/includes.chroot/usr/local/bin/qeltrion-services"
+        )
+        self.assertTrue(installed.is_file())
+        self.assertEqual(
+            installed.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+        self.assertTrue(installed.stat().st_mode & 0o111)
+
+    def test_auto_config_fails_when_service_monitor_source_is_missing(self):
+        (self.repo / "scripts/qeltrion-services").unlink()
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("service monitor", result.stderr.lower())
+
     def test_auto_config_installs_executable_control_center(self):
         result = self._run_config()
         self.assertEqual(result.returncode, 0, result.stderr)

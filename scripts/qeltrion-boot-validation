@@ -13,7 +13,7 @@ QEMU_PID=
 MONITOR_SOCKET=
 
 usage() {
-    printf 'Usage: %s bios|uefi|desktop LIVE_ISO EVIDENCE_DIR\n' "$PROGRAM" >&2
+    printf 'Usage: %s bios|uefi|desktop|desktop-uefi LIVE_ISO EVIDENCE_DIR\n' "$PROGRAM" >&2
 }
 
 fail() {
@@ -38,7 +38,25 @@ cleanup() {
 trap cleanup EXIT HUP INT TERM
 
 [ "$#" -eq 3 ] || { usage; exit 2; }
-case "$MODE" in bios|uefi|desktop) ;; *) usage; exit 2 ;; esac
+case "$MODE" in bios|uefi|desktop|desktop-uefi) ;; *) usage; exit 2 ;; esac
+
+FIRMWARE_MODE=$MODE
+DESKTOP_MODE=0
+case "$MODE" in
+    desktop)
+        FIRMWARE_MODE=bios
+        DESKTOP_MODE=1
+        ;;
+    desktop-uefi)
+        FIRMWARE_MODE=uefi
+        DESKTOP_MODE=1
+        ;;
+esac
+
+BOOT_FIRMWARE=BIOS
+if [ "$FIRMWARE_MODE" = "uefi" ]; then
+    BOOT_FIRMWARE=UEFI
+fi
 [ -s "$ISO" ] || { usage; exit 2; }
 case "$TIMEOUT_SECONDS" in ''|*[!0-9]*) printf 'Invalid QELTRION_BOOT_TIMEOUT_SECONDS.\n' >&2; exit 2 ;; esac
 [ "$TIMEOUT_SECONDS" -gt 0 ] || { printf 'Timeout must be greater than zero.\n' >&2; exit 2; }
@@ -52,7 +70,7 @@ mkdir -p "$EVIDENCE_DIR"
 for required in qemu-system-x86_64 grep tail sleep mktemp cp ps socat; do
     command -v "$required" >/dev/null 2>&1 || fail "Required command is missing: $required"
 done
-if [ "$MODE" = desktop ]; then
+if [ "$DESKTOP_MODE" = "1" ]; then
     command -v python3 >/dev/null 2>&1 || fail "Required desktop screenshot validator is missing: python3"
 fi
 
@@ -63,7 +81,7 @@ set -- qemu-system-x86_64 \
     -nic none \
     -no-reboot
 
-if [ "$MODE" = "uefi" ]; then
+if [ "$FIRMWARE_MODE" = "uefi" ]; then
     OVMF_CODE=${QELTRION_OVMF_CODE:-}
     OVMF_VARS=${QELTRION_OVMF_VARS:-}
     if [ -z "$OVMF_CODE" ]; then
@@ -101,7 +119,7 @@ printf '%s\n' "$@" > "$EVIDENCE_DIR/qemu-command.txt"
 QEMU_PID=$!
 
 # OVMF needs more time to load GRUB before its default Live entry can accept input.
-if [ "$MODE" = "uefi" ]; then
+if [ "$FIRMWARE_MODE" = "uefi" ]; then
     MENU_DELAY_SECONDS=$UEFI_BOOT_MENU_DELAY_SECONDS
 else
     MENU_DELAY_SECONDS=$BOOT_MENU_DELAY_SECONDS
@@ -148,7 +166,7 @@ elapsed=0
 GREETER_CAPTURE_ATTEMPTED=0
 GREETER_CAPTURE_STATUS=NOT_CAPTURED
 while [ "$elapsed" -lt "$TIMEOUT_SECONDS" ]; do
-    if [ "$MODE" = desktop ]; then
+    if [ "$DESKTOP_MODE" = "1" ]; then
         if [ "$GREETER_CAPTURE_ATTEMPTED" -eq 0 ] && grep -Eiq 'Started Light Display Manager|Started lightdm\.service' "$EVIDENCE_DIR/serial.log"; then
             # The greeter frame is diagnostic only; failure must not mask a working Xfce session.
             GREETER_CAPTURE_ATTEMPTED=1
@@ -173,7 +191,7 @@ while [ "$elapsed" -lt "$TIMEOUT_SECONDS" ]; do
             # A nonblank screenshot of the actual Xfce session remains mandatory for Desktop PASS.
             capture_screenshot desktop-session || fail "Could not capture a valid Xfce-session QEMU screenshot."
             cat > "$EVIDENCE_DIR/desktop-validation.txt" <<REPORT
-boot_path=BIOS optical ISO boot
+boot_path=$BOOT_FIRMWARE optical ISO boot
 lightdm_service=observed (diagnostic only)
 greeter_screenshot=$GREETER_CAPTURE_STATUS; semantic greeter review remains required when captured
 xfce_session_screenshot=CAPTURED and non-uniform
@@ -183,8 +201,8 @@ xfce_panel=PASS (guest-side xfce4-panel process check)
 terminal_launch=PASS (guest-side xterm launch check)
 keyboard_mouse_interaction=NOT_TESTED
 REPORT
-            printf 'status=PASS\nmode=desktop\nproof=guest X.Org/Xfce/panel/terminal checks plus nonblank Xfce-session screenshot; greeter screenshot is diagnostic only\n' > "$EVIDENCE_DIR/result.txt"
-            printf 'PASS: QEMU BIOS boot reached the guest Xfce validation marker; screenshots saved.\n'
+            printf 'status=PASS\nmode=%s\nproof=guest X.Org/Xfce/panel/terminal checks plus nonblank Xfce-session screenshot; greeter screenshot is diagnostic only\n' "$MODE" > "$EVIDENCE_DIR/result.txt"
+            printf 'PASS: QEMU %s boot reached the guest Xfce validation marker; screenshots saved.\n' "$BOOT_FIRMWARE"
             exit 0
         fi
     elif grep -Eiq 'Started Serial Getty on ttyS0|ttyS0.*login:|login:' "$EVIDENCE_DIR/serial.log"; then
@@ -205,7 +223,7 @@ REPORT
     sleep 1
     elapsed=$((elapsed + 1))
 done
-if [ "$MODE" != desktop ]; then
+if [ "$DESKTOP_MODE" != "1" ]; then
     if [ -e "$MONITOR_SOCKET" ] && command -v socat >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
         if capture_screenshot firmware-timeout-screen; then
             printf 'Firmware timeout screenshot captured for diagnosis.\n'

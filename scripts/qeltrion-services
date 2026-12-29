@@ -1,0 +1,86 @@
+#!/bin/sh
+set -u
+
+SYSTEMCTL=${QELTRION_SYSTEMCTL:-systemctl}
+
+usage() {
+    printf 'Qeltrion Services — read-only systemd service status\n'
+    printf 'Usage: qeltrion-services [status|list|failed|help]\n'
+}
+
+require_systemctl() {
+    if ! command -v "$SYSTEMCTL" >/dev/null 2>&1; then
+        printf 'ERROR: systemctl is not available: %s\n' "$SYSTEMCTL" >&2
+        return 1
+    fi
+}
+
+show_status() {
+    state_output=$("$SYSTEMCTL" is-system-running 2>&1)
+    systemctl_status=$?
+    state=$(printf '%s\n' "$state_output" | awk 'NR == 1 { sub(/\r$/, ""); print; exit }')
+
+    case "$state" in
+        running)
+            printf 'System state: running\n'
+            printf 'Service manager: healthy\n'
+            ;;
+        degraded)
+            printf 'System state: degraded\n'
+            printf 'Warning: systemd reports one or more failed units.\n'
+            ;;
+        initializing|starting|maintenance|stopping|offline|unknown)
+            printf 'System state: %s\n' "$state"
+            ;;
+        *)
+            if [ -n "$state_output" ]; then
+                printf 'ERROR: systemd returned an unrecognized or unavailable state: %s\n' "$state_output" >&2
+            else
+                printf 'ERROR: systemctl did not return a system state (exit %s).\n' "$systemctl_status" >&2
+            fi
+            return 1
+            ;;
+    esac
+}
+
+case "${1:-status}" in
+    status)
+        [ "$#" -le 1 ] || {
+            printf 'ERROR: status does not accept additional arguments.\n' >&2
+            exit 2
+        }
+        require_systemctl || exit 1
+        show_status
+        exit $?
+        ;;
+    list)
+        [ "$#" -eq 1 ] || {
+            printf 'ERROR: list does not accept additional arguments.\n' >&2
+            exit 2
+        }
+        require_systemctl || exit 1
+        "$SYSTEMCTL" list-units --type=service --all --no-pager --plain
+        exit $?
+        ;;
+    failed)
+        [ "$#" -eq 1 ] || {
+            printf 'ERROR: failed does not accept additional arguments.\n' >&2
+            exit 2
+        }
+        require_systemctl || exit 1
+        "$SYSTEMCTL" --failed --type=service --no-legend --no-pager
+        exit $?
+        ;;
+    help|-h|--help)
+        [ "$#" -eq 1 ] || {
+            printf 'ERROR: help does not accept additional arguments.\n' >&2
+            exit 2
+        }
+        usage
+        ;;
+    *)
+        printf 'ERROR: Unknown command: %s\n' "$1" >&2
+        usage >&2
+        exit 2
+        ;;
+esac

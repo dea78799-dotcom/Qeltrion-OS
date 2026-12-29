@@ -38,6 +38,17 @@ report "QELTRION_DESKTOP_XORG_PASS"
 report "QELTRION_DESKTOP_XFCE_SESSION_PASS"
 report "QELTRION_DESKTOP_PANEL_PASS"
 
+if ! command -v qeltrion-services >/dev/null 2>&1; then
+    fail "qeltrion-services is not installed"
+fi
+if ! service_status=$(qeltrion-services status 2>&1); then
+    fail "systemd service status could not be read: $service_status"
+fi
+report "QELTRION_DESKTOP_SERVICES_STATE: $service_status"
+qeltrion-services list >/dev/null 2>&1 || fail "system service inventory could not be read"
+qeltrion-services failed >/dev/null 2>&1 || fail "failed service inventory could not be read"
+report "QELTRION_DESKTOP_SERVICES_PASS"
+
 rm -f "$TERMINAL_PROOF"
 xterm -title "Qeltrion Desktop Validation" -e sh -c 'printf "terminal-ok\n" > /tmp/qeltrion-terminal-launch.ok; sleep 20' >/dev/null 2>&1 &
 terminal_pid=$!
