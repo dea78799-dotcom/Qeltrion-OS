@@ -414,12 +414,12 @@ class LiveBuildConfigTests(unittest.TestCase):
         workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
         self.assertIn('unsquashfs -cat "$SQUASHFS" etc/passwd > /artifacts/ETC-PASSWD.txt', workflow)
         self.assertIn('unsquashfs -cat "$SQUASHFS" etc/group > /artifacts/ETC-GROUP.txt', workflow)
-        self.assertIn('unsquashfs -cat "$SQUASHFS" etc/sudoers', workflow)
-        self.assertNotIn('etc/shadow > /artifacts', workflow)
+        self.assertIn('/artifacts/SUDOERS-POLICY-INVENTORY.txt', workflow)
+        self.assertNotIn('unsquashfs -cat "$SQUASHFS" etc/shadow', workflow)
 
     def test_workflow_exports_permissions_for_qeltrion_utilities(self):
         workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
-        self.assertIn('grep -E "qeltrion-(audit|identity|time|battery|apps|control|info|processes|resources|services)"', workflow)
+        self.assertIn("grep -E 'qeltrion-(audit|identity|time|battery|apps|control|info|processes|resources|services)'", workflow)
         self.assertIn('/artifacts/FILE-PERMISSIONS.txt', workflow)
 
 if __name__ == "__main__":
