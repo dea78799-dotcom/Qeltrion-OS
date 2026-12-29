@@ -148,6 +148,12 @@ jobs:
                     exit 1
                   fi
                 done
+                for package in x11-utils procps xterm; do
+                  if ! awk -v wanted="$package" "\$1 == \"Package:\" { package_name = \$2 } \$1 == \"Status:\" && package_name == wanted && \$4 == \"installed\" { found = 1 } END { exit !found }" /artifacts/DPKG-STATUS.txt; then
+                    printf "ERROR: CI-only desktop validation package is not installed: %s\\n" "$package" >&2
+                    exit 1
+                  fi
+                done
                 grep -F "usr/bin/startxfce4" /tmp/qeltrion-squashfs-files.txt > /artifacts/XFCE-SESSION-INTEGRATION.txt
                 grep -F "usr/sbin/lightdm" /tmp/qeltrion-squashfs-files.txt > /artifacts/LIGHTDM-INTEGRATION.txt
               fi
