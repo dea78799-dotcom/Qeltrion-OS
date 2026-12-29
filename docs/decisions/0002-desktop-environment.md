@@ -6,7 +6,7 @@
 
 ## Context
 
-The current Qeltrion Live image boots to a text console. The project has read-only command-line utilities for Battery, Applications inventory, Time, System Information, Process Inventory, Resource Monitor, and Audit, but it does not yet provide a graphical login, desktop session, panel, launcher, or Qeltrion desktop shell.
+The default Qeltrion Live image boots to a text console. An optional Xfce/X.Org/LightDM variant now boots through BIOS and UEFI in hosted QEMU and passes guest-side X.Org, Xfce session, panel, service-query, and terminal-launch checks. It remains a prototype rather than a finished Qeltrion desktop shell.
 
 The first graphical milestone should provide a stable and lightweight desktop that can be tested in QEMU and on physical amd64 hardware. It should not require Qeltrion to replace the Linux kernel, graphics stack, or display server before the project has a working desktop.
 
@@ -57,14 +57,14 @@ Not selected for the first graphical milestone. A custom shell would expand the 
 
 ## Validation plan
 
-The implementation is isolated behind `build/variants/desktop/package-list.txt` and an explicit `desktop` workflow input. The existing Console image remains the default. Hosted Desktop BIOS and UEFI session validation passes, but the optional Desktop variant is not considered fully user-validated until manual greeter, input, display, recovery, and physical-hardware checks are complete.
+The implementation is isolated behind `build/variants/desktop/package-list.txt` and an explicit `desktop` workflow input. The existing Console image remains the default. The CI validation profile is a separate explicit boolean opt-in (`desktop_validation`, default false) so normal Desktop builds do not receive temporary LightDM autologin or CI-only packages. Hosted BIOS and UEFI guest-session validation passes; the optional Desktop variant is not considered fully user-validated until manual greeter, input, display, recovery, and physical-hardware checks are complete.
 
-- [ ] Confirm package installation succeeds from the official Trixie repositories.
+- [x] Confirm the Desktop package set builds from the official Debian Trixie repositories in the hosted image workflow.
 - [x] Build a separate graphical Live ISO variant without replacing the current console recovery image.
 - [x] Verify the X.Org/Xfce session through SeaBIOS and OVMF UEFI in hosted QEMU; LightDM greeter semantics still need manual visual review.
 - [x] Verify desktop session startup as an unprivileged user, including the read-only service checks and terminal smoke test.
 - [ ] Verify that the terminal utilities and read-only Audit remain available from the graphical session and a TTY.
-- [ ] Record ISO size, package inventory, boot logs, and graphical test evidence.
+- [x] Hosted Desktop build and BIOS/UEFI guest-session evidence recorded in run [52503949790](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52503949790); [ ] perform a human review of the greeter and archive a user-facing review record.
 - [ ] Test display resolution, keyboard, pointer, shutdown, and restart.
 - [ ] Only after these checks pass, decide whether the graphical variant should become the default image.
 
