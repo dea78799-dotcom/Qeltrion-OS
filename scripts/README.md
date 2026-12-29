@@ -205,7 +205,7 @@ The normal Live image remains text-console-only. The optional desktop package se
 
 The first graphical prototype package set is Xfce on X.Org with LightDM and its GTK greeter. To request this variant in GitHub Actions, open the Qeltrion Live ISO Builder workflow, choose `desktop` in the `variant` input, and run the workflow. The default `console` variant does not stage these packages.
 
-Hosted Desktop validation now boots the optical ISO through SeaBIOS and verifies the X.Org/Xfce session, panel, LightDM process, terminal launch, and required session screenshot contract. The LightDM greeter screenshot still needs human visual review; keyboard/pointer interaction and physical hardware remain outside the automated V1 checks. See [Boot Validation V1](../build/live/BOOT-VALIDATION-V1.md) and [ADR 0002](../docs/decisions/0002-desktop-environment.md).
+Hosted Desktop validation now boots the optical ISO through both SeaBIOS and OVMF UEFI. Each graphical session verifies X.Org/Xfce, the panel, LightDM, the terminal launch, read-only system-service queries from the unprivileged guest, and a required non-uniform Xfce-session screenshot. Latest-source evidence: [Desktop workflow run 52445002627](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52445002627) passed both the BIOS and UEFI guest sessions. The LightDM greeter screenshot still needs human visual review; keyboard/pointer interaction, display-resolution changes, TTY recovery, and physical hardware remain outside the automated V1 checks. See [Boot Validation V1](../build/live/BOOT-VALIDATION-V1.md) and [ADR 0002](../docs/decisions/0002-desktop-environment.md).
 
 
 ## Qeltrion Services
