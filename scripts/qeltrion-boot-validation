@@ -145,34 +145,45 @@ capture_screenshot() {
 }
 
 elapsed=0
-GREETER_CAPTURED=0
+GREETER_CAPTURE_ATTEMPTED=0
+GREETER_CAPTURE_STATUS=NOT_CAPTURED
 while [ "$elapsed" -lt "$TIMEOUT_SECONDS" ]; do
     if [ "$MODE" = desktop ]; then
-        if [ "$GREETER_CAPTURED" -eq 0 ] && grep -Eiq 'Started Light Display Manager|Started lightdm\.service' "$EVIDENCE_DIR/serial.log"; then
-            # This marker only schedules a screenshot; it is not desktop PASS evidence.
+        if [ "$GREETER_CAPTURE_ATTEMPTED" -eq 0 ] && grep -Eiq 'Started Light Display Manager|Started lightdm\.service' "$EVIDENCE_DIR/serial.log"; then
+            # The greeter frame is diagnostic only; failure must not mask a working Xfce session.
+            GREETER_CAPTURE_ATTEMPTED=1
             sleep 3
-            capture_screenshot desktop-greeter || fail "Could not capture a valid greeter-stage QEMU screenshot."
-            GREETER_CAPTURED=1
+            if capture_screenshot desktop-greeter; then
+                GREETER_CAPTURE_STATUS=CAPTURED
+            else
+                printf 'WARNING: LightDM greeter screenshot was unavailable or blank; continuing with guest desktop validation.\n' >> "$EVIDENCE_DIR/screenshot-validation.log"
+            fi
         fi
         if grep -Fq 'QELTRION_DESKTOP_VALIDATION_PASS' "$EVIDENCE_DIR/serial.log"; then
-            if [ "$GREETER_CAPTURED" -eq 0 ]; then
+            if [ "$GREETER_CAPTURE_ATTEMPTED" -eq 0 ]; then
                 grep -Eiq 'Started Light Display Manager|Started lightdm\.service' "$EVIDENCE_DIR/serial.log" || fail "The Xfce session ran without any LightDM startup evidence."
+                GREETER_CAPTURE_ATTEMPTED=1
                 sleep 3
-                capture_screenshot desktop-greeter || fail "Could not capture a valid greeter-stage QEMU screenshot."
-                GREETER_CAPTURED=1
+                if capture_screenshot desktop-greeter; then
+                    GREETER_CAPTURE_STATUS=CAPTURED
+                else
+                    printf 'WARNING: LightDM greeter screenshot was unavailable or blank; continuing with guest desktop validation.\n' >> "$EVIDENCE_DIR/screenshot-validation.log"
+                fi
             fi
+            # A nonblank screenshot of the actual Xfce session remains mandatory for Desktop PASS.
             capture_screenshot desktop-session || fail "Could not capture a valid Xfce-session QEMU screenshot."
             cat > "$EVIDENCE_DIR/desktop-validation.txt" <<REPORT
 boot_path=BIOS optical ISO boot
 lightdm_service=observed (diagnostic only)
-greeter_screenshot=CAPTURED; semantic greeter review remains required
+greeter_screenshot=$GREETER_CAPTURE_STATUS; semantic greeter review remains required when captured
+xfce_session_screenshot=CAPTURED and non-uniform
 xorg_display=PASS (guest-side xdpyinfo check)
 xfce_session=PASS (guest-side xfce4-session process check)
 xfce_panel=PASS (guest-side xfce4-panel process check)
 terminal_launch=PASS (guest-side xterm launch check)
 keyboard_mouse_interaction=NOT_TESTED
 REPORT
-            printf 'status=PASS\nmode=desktop\nproof=guest X.Org/Xfce/panel/terminal checks plus nonblank QEMU screenshots\n' > "$EVIDENCE_DIR/result.txt"
+            printf 'status=PASS\nmode=desktop\nproof=guest X.Org/Xfce/panel/terminal checks plus nonblank Xfce-session screenshot; greeter screenshot is diagnostic only\n' > "$EVIDENCE_DIR/result.txt"
             printf 'PASS: QEMU BIOS boot reached the guest Xfce validation marker; screenshots saved.\n'
             exit 0
         fi

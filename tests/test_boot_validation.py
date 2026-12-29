@@ -143,6 +143,17 @@ class BootValidationContractTests(unittest.TestCase):
         self.assertIn("desktop-session", source)
         self.assertNotIn("PASS: LightDM service started", source)
 
+
+    def test_greeter_screenshot_is_diagnostic_but_session_screenshot_is_required(self):
+        source = RUNNER.read_text()
+        self.assertIn("GREETER_CAPTURE_STATUS=NOT_CAPTURED", source)
+        self.assertIn("GREETER_CAPTURE_ATTEMPTED=1", source)
+        self.assertIn("if capture_screenshot desktop-greeter; then", source)
+        self.assertNotIn("capture_screenshot desktop-greeter || fail", source)
+        desktop_block = source.split('if grep -Fq \'QELTRION_DESKTOP_VALIDATION_PASS\'', 1)[1].split('elif grep -Eiq', 1)[0]
+        self.assertIn("capture_screenshot desktop-session || fail", desktop_block)
+        self.assertIn("greeter_screenshot=$GREETER_CAPTURE_STATUS", desktop_block)
+
     def test_screenshot_validator_rejects_invalid_or_blank_frames(self):
         source = SCREENSHOT.read_text()
         self.assertIn('b"P6"', source)
