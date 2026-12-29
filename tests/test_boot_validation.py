@@ -280,13 +280,16 @@ printf 'terminal-ok\n' > /tmp/qeltrion-terminal-launch.ok
         self.assertIn('if [ "$DESKTOP_VALIDATION" = "1" ]', source)
         self.assertIn("DESKTOP_VALIDATION_AUTOLOGIN_DEST", source)
 
-    def test_host_process_monitor_dependency_is_declared(self):
+    def test_ci_desktop_validation_dependencies_are_separate_from_desktop(self):
         source = RUNNER.read_text()
         workflow = (ROOT / ".github/workflows/build-live-image.yml").read_text()
         desktop_packages = (ROOT / "build/variants/desktop/package-list.txt").read_text()
+        validation_packages = (ROOT / "build/desktop-validation/package-list.txt").read_text()
         self.assertIn(" cp ps socat; do", source)
         self.assertIn("                procps \\", workflow)
-        self.assertIn("procps", desktop_packages)
+        for package in ("x11-utils", "procps", "xterm"):
+            self.assertIn(package, validation_packages.splitlines())
+            self.assertNotIn(package, desktop_packages.splitlines())
 
 
 if __name__ == "__main__":
