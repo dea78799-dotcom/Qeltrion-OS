@@ -409,5 +409,18 @@ class LiveBuildConfigTests(unittest.TestCase):
             with self.subTest(staged_path=relative_path):
                 self.assertFalse((self.repo / relative_path).exists(), relative_path)
 
+
+    def test_workflow_exports_account_and_group_evidence_without_shadow(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        self.assertIn('unsquashfs -cat "$SQUASHFS" etc/passwd > /artifacts/ETC-PASSWD.txt', workflow)
+        self.assertIn('unsquashfs -cat "$SQUASHFS" etc/group > /artifacts/ETC-GROUP.txt', workflow)
+        self.assertIn('unsquashfs -cat "$SQUASHFS" etc/sudoers', workflow)
+        self.assertNotIn('etc/shadow > /artifacts', workflow)
+
+    def test_workflow_exports_permissions_for_qeltrion_utilities(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        self.assertIn('grep -E "qeltrion-(audit|identity|time|battery|apps|control|info|processes|resources|services)"', workflow)
+        self.assertIn('/artifacts/FILE-PERMISSIONS.txt', workflow)
+
 if __name__ == "__main__":
     unittest.main()
