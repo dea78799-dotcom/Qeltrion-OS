@@ -66,7 +66,7 @@ class QeltrionControlTests(unittest.TestCase):
         self.assertIn("qeltrion-resources called: status", result.stdout)
 
     def test_menu_dispatches_read_only_service_status(self):
-        result = self._run("8\\n0\\n")
+        result = self._run("8\n0\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("qeltrion-services called: status", result.stdout)
 

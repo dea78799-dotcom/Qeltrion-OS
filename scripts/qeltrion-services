@@ -34,7 +34,7 @@ show_status() {
             ;;
         *)
             if [ -n "$state_output" ]; then
-                printf 'ERROR: systemd state is unavailable: %s\n' "$state_output" >&2
+                printf 'ERROR: systemd returned an unrecognized or unavailable state: %s\n' "$state_output" >&2
             else
                 printf 'ERROR: systemctl did not return a system state (exit %s).\n' "$systemctl_status" >&2
             fi
