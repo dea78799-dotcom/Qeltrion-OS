@@ -181,6 +181,16 @@ class BootValidationContractTests(unittest.TestCase):
         for token in ("xdpyinfo", "xfce4-session", "xfce4-panel", "lightdm", "xterm", "QELTRION_DESKTOP_VALIDATION_PASS"):
             self.assertIn(token, source)
 
+    def test_desktop_uefi_mode_is_declared_with_ovmf_and_guest_validation(self):
+        source = RUNNER.read_text()
+        workflow = (ROOT / ".github/workflows/build-live-image.yml").read_text()
+        self.assertIn("desktop-uefi", source)
+        self.assertIn("FIRMWARE_MODE=uefi", source)
+        self.assertIn("DESKTOP_MODE=1", source)
+        self.assertIn("OVMF_CODE", source)
+        self.assertIn("QELTRION_DESKTOP_VALIDATION_PASS", source)
+        self.assertIn("desktop-uefi", workflow)
+
 
     def _run_desktop_session_with_service_stub(self, failed_action=None):
         temporary = tempfile.TemporaryDirectory()
