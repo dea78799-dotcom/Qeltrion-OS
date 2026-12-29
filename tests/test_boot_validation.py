@@ -193,39 +193,36 @@ class BootValidationContractTests(unittest.TestCase):
 
         for command in ("xdpyinfo", "pgrep"):
             stub = fake_bin / command
-            stub.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+            stub.write_text("""#!/bin/sh
+exit 0
+""", encoding="utf-8")
             stub.chmod(0o755)
 
         logger = fake_bin / "logger"
-        logger.write_text(
-            "#!/bin/sh\\nprintf '%s\\\\n' \\"$*\\" >> \\"$QELTRION_TEST_LOG\\"\\n",
-            encoding="utf-8",
-        )
+        logger.write_text("""#!/bin/sh
+printf '%s\n' "$*" >> "$QELTRION_TEST_LOG"
+""", encoding="utf-8")
         logger.chmod(0o755)
 
         services = fake_bin / "qeltrion-services"
-        services.write_text(
-            "#!/bin/sh\\n"
-            "printf '%s\\\\n' \\"$1\\" >> \\"$QELTRION_TEST_SERVICES_LOG\\"\\n"
-            "[ \\"$QELTRION_TEST_SERVICES_FAIL\\" != \\"$1\\" ] || exit 9\\n"
-            "case \\"$1\\" in\\n"
-            "  status) printf 'System state: running\\\\n' ;;\\n"
-            "  list) printf 'ssh.service\\\\n' ;;\\n"
-            "  failed) exit 0 ;;\\n"
-            "  *) exit 2 ;;\\n"
-            "esac\\n",
-            encoding="utf-8",
-        )
+        services.write_text("""#!/bin/sh
+printf '%s\n' "$1" >> "$QELTRION_TEST_SERVICES_LOG"
+[ "$QELTRION_TEST_SERVICES_FAIL" != "$1" ] || exit 9
+case "$1" in
+  status) printf 'System state: degraded\n' ;;
+  list) printf 'ssh.service\n' ;;
+  failed) exit 0 ;;
+  *) exit 2 ;;
+esac
+""", encoding="utf-8")
         services.chmod(0o755)
 
         xterm = fake_bin / "xterm"
-        xterm.write_text(
-            "#!/bin/sh\\n"
-            "while [ \\"$#\\" -gt 0 ] && [ \\"$1\\" != \\"-e\\" ]; do shift; done\\n"
-            "[ \\"$1\\" = \\"-e\\" ] || exit 2\\n"
-            "printf 'terminal-ok\\\\n' > /tmp/qeltrion-terminal-launch.ok\\n",
-            encoding="utf-8",
-        )
+        xterm.write_text("""#!/bin/sh
+while [ "$#" -gt 0 ] && [ "$1" != "-e" ]; do shift; done
+[ "$1" = "-e" ] || exit 2
+printf 'terminal-ok\n' > /tmp/qeltrion-terminal-launch.ok
+""", encoding="utf-8")
         xterm.chmod(0o755)
 
         proof = pathlib.Path("/tmp/qeltrion-terminal-launch.ok")
