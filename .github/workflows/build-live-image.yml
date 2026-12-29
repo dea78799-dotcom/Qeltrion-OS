@@ -77,7 +77,7 @@ jobs:
             debian:trixie \
             bash -Eeuo pipefail -c '
               set -E
-              trap "status=\$?; printf \"ERROR: Live image verification failed at line %s: %s (exit %s)\n\" \"\$LINENO\" \"\$BASH_COMMAND\" \"\$status\" >&2; exit \"\$status\"" ERR
+              trap "status=\$?; printf \"ERROR: Live image verification failed at line %s: %s (exit %s)\\n\" \"\$LINENO\" \"\$BASH_COMMAND\" \"\$status\" >&2; exit \"\$status\"" ERR
               export DEBIAN_FRONTEND=noninteractive
 
               apt-get update
@@ -123,12 +123,12 @@ jobs:
                 cp live-image-amd64.packages /artifacts/
               fi
               {
-                printf "source_commit=%s\n" "$QELTRION_SOURCE_SHA"
-                printf "workflow_run_id=%s\n" "$QELTRION_RUN_ID"
-                printf "build_container=debian:trixie\n"
-                printf "architecture=amd64\n"
-                printf "desktop_variant=%s\n" "$QELTRION_DESKTOP_VARIANT"
-                printf "desktop_validation=%s\n" "$QELTRION_DESKTOP_VALIDATION"
+                printf "source_commit=%s\\n" "$QELTRION_SOURCE_SHA"
+                printf "workflow_run_id=%s\\n" "$QELTRION_RUN_ID"
+                printf "build_container=debian:trixie\\n"
+                printf "architecture=amd64\\n"
+                printf "desktop_variant=%s\\n" "$QELTRION_DESKTOP_VARIANT"
+                printf "desktop_validation=%s\\n" "$QELTRION_DESKTOP_VALIDATION"
                 printf "live_build_version="
                 lb --version 2>&1 | head -n 1
                 printf "debootstrap_version="
@@ -150,7 +150,7 @@ jobs:
                 done
                 for package in x11-utils procps xterm; do
                   if ! awk -v wanted="$package" "\$1 == \"Package:\" { package_name = \$2 } \$1 == \"Status:\" && package_name == wanted && \$4 == \"installed\" { found = 1 } END { exit !found }" /artifacts/DPKG-STATUS.txt; then
-                    printf "ERROR: CI-only desktop validation package is not installed: %s\n" "$package" >&2
+                    printf "ERROR: CI-only desktop validation package is not installed: %s\\n" "$package" >&2
                     exit 1
                   fi
                 done
@@ -207,11 +207,11 @@ jobs:
               unsquashfs -cat "$SQUASHFS" etc/issue > /artifacts/ISSUE.txt
               grep -F "Qeltrion OS 0.1 Prototype" /artifacts/ISSUE.txt > /dev/null
               {
-                printf "[os-release]\n"
+                printf "[os-release]\\n"
                 cat /artifacts/OS-RELEASE.txt
-                printf "[hostname]\n"
+                printf "[hostname]\\n"
                 cat /artifacts/HOSTNAME.txt
-                printf "[issue]\n"
+                printf "[issue]\\n"
                 cat /artifacts/ISSUE.txt
               } > /artifacts/IDENTITY-INTEGRATION.txt
 
