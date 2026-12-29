@@ -181,6 +181,91 @@ class BootValidationContractTests(unittest.TestCase):
         for token in ("xdpyinfo", "xfce4-session", "xfce4-panel", "lightdm", "xterm", "QELTRION_DESKTOP_VALIDATION_PASS"):
             self.assertIn(token, source)
 
+
+    def _run_desktop_session_with_service_stub(self, failed_action=None):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = pathlib.Path(temporary.name)
+        fake_bin = root / "bin"
+        fake_bin.mkdir()
+        log = root / "desktop-validation.log"
+        service_log = root / "services.log"
+
+        for command in ("xdpyinfo", "pgrep"):
+            stub = fake_bin / command
+            stub.write_text("#!/bin/sh\\nexit 0\\n", encoding="utf-8")
+            stub.chmod(0o755)
+
+        logger = fake_bin / "logger"
+        logger.write_text(
+            "#!/bin/sh\\nprintf '%s\\\\n' \\"$*\\" >> \\"$QELTRION_TEST_LOG\\"\\n",
+            encoding="utf-8",
+        )
+        logger.chmod(0o755)
+
+        services = fake_bin / "qeltrion-services"
+        services.write_text(
+            "#!/bin/sh\\n"
+            "printf '%s\\\\n' \\"$1\\" >> \\"$QELTRION_TEST_SERVICES_LOG\\"\\n"
+            "[ \\"$QELTRION_TEST_SERVICES_FAIL\\" != \\"$1\\" ] || exit 9\\n"
+            "case \\"$1\\" in\\n"
+            "  status) printf 'System state: running\\\\n' ;;\\n"
+            "  list) printf 'ssh.service\\\\n' ;;\\n"
+            "  failed) exit 0 ;;\\n"
+            "  *) exit 2 ;;\\n"
+            "esac\\n",
+            encoding="utf-8",
+        )
+        services.chmod(0o755)
+
+        xterm = fake_bin / "xterm"
+        xterm.write_text(
+            "#!/bin/sh\\n"
+            "while [ \\"$#\\" -gt 0 ] && [ \\"$1\\" != \\"-e\\" ]; do shift; done\\n"
+            "[ \\"$1\\" = \\"-e\\" ] || exit 2\\n"
+            "printf 'terminal-ok\\\\n' > /tmp/qeltrion-terminal-launch.ok\\n",
+            encoding="utf-8",
+        )
+        xterm.chmod(0o755)
+
+        proof = pathlib.Path("/tmp/qeltrion-terminal-launch.ok")
+        proof.unlink(missing_ok=True)
+        self.addCleanup(lambda: proof.unlink(missing_ok=True))
+
+        env = os.environ.copy()
+        env.update({
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+            "DISPLAY": ":99",
+            "QELTRION_DESKTOP_SESSION_TIMEOUT_SECONDS": "1",
+            "QELTRION_TEST_LOG": str(log),
+            "QELTRION_TEST_SERVICES_LOG": str(service_log),
+            "QELTRION_TEST_SERVICES_FAIL": failed_action or "",
+        })
+        result = subprocess.run(
+            ["/bin/sh", str(DESKTOP)],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=10,
+        )
+        log_text = log.read_text(encoding="utf-8") if log.exists() else ""
+        service_calls = service_log.read_text(encoding="utf-8").splitlines() if service_log.exists() else []
+        return result, log_text, service_calls
+
+    def test_desktop_session_validates_systemd_status_units_and_failed_units(self):
+        result, log, service_calls = self._run_desktop_session_with_service_stub()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(service_calls, ["status", "list", "failed"])
+        self.assertIn("QELTRION_DESKTOP_SERVICES_PASS", log)
+        self.assertIn("QELTRION_DESKTOP_VALIDATION_PASS", log)
+
+    def test_desktop_session_fails_when_service_inventory_cannot_be_read(self):
+        result, log, service_calls = self._run_desktop_session_with_service_stub("list")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(service_calls, ["status", "list"])
+        self.assertIn("QELTRION_DESKTOP_VALIDATION_FAIL", log)
+        self.assertNotIn("QELTRION_DESKTOP_SERVICES_PASS", log)
+
     def test_live_config_has_serial_console_and_ci_only_autologin(self):
         source = LIVE_CONFIG.read_text()
         self.assertIn("--bootappend-live", source)
