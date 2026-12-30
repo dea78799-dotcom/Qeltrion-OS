@@ -201,6 +201,17 @@ class BootValidationContractTests(unittest.TestCase):
         source = RUNNER.read_text()
         self.assertIn("capture_screenshot desktop-timeout-screen", source)
 
+    def test_desktop_validation_skips_duplicate_generic_firmware_boots(self):
+        workflow = (ROOT / ".github/workflows/build-live-image.yml").read_text()
+        self.assertIn('if test "$QELTRION_DESKTOP_VALIDATION" != "1"; then', workflow)
+        self.assertIn("Desktop validation includes BIOS and UEFI boot coverage", workflow)
+
+    def test_desktop_validation_script_and_autostart_are_verified_in_squashfs(self):
+        workflow = (ROOT / ".github/workflows/build-live-image.yml").read_text()
+        self.assertIn("usr/local/libexec/qeltrion-desktop-validation", workflow)
+        self.assertIn("etc/xdg/autostart/qeltrion-desktop-validation.desktop", workflow)
+        self.assertIn("cmp /workspace/scripts/qeltrion-desktop-validation", workflow)
+
     def test_desktop_uefi_mode_is_declared_with_ovmf_and_guest_validation(self):
         source = RUNNER.read_text()
         workflow = (ROOT / ".github/workflows/build-live-image.yml").read_text()
