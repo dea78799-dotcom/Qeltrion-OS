@@ -25,10 +25,6 @@ on:
       - "scripts/qeltrion-boot-validation"
       - "scripts/qeltrion-verify-screenshot"
       - "scripts/qeltrion-desktop-validation"
-      - "tests/test_boot_validation.py"
-      - "tests/test_services.py"
-      - "tests/test_control.py"
-      - "tests/test_build_config.py"
       - "build/desktop-validation/**"
       - "build/variants/desktop/package-list.txt"
   workflow_dispatch:

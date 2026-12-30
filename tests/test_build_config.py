@@ -388,7 +388,7 @@ class LiveBuildConfigTests(unittest.TestCase):
         workflow = (
             SOURCE_ROOT / ".github/workflows/build-live-image.yml"
         ).read_text(encoding="utf-8")
-        paths = workflow.split("    paths:\\n", 1)[1].split(
+        paths = workflow.split("    paths:", 1)[1].split(
             "  workflow_dispatch:", 1
         )[0]
         self.assertNotIn("tests/", paths)
