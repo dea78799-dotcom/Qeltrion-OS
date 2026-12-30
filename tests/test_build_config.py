@@ -359,5 +359,13 @@ class LiveBuildConfigTests(unittest.TestCase):
             with self.subTest(staged_path=relative_path):
                 self.assertFalse((self.repo / relative_path).exists(), relative_path)
 
+    def test_systemd_timesyncd_is_included_in_the_base_live_image(self):
+        packages = (
+            self.repo
+            / "build/live/config/package-lists/live.list.chroot"
+        ).read_text(encoding="utf-8").splitlines()
+        self.assertIn("systemd-timesyncd", packages)
+
+
 if __name__ == "__main__":
     unittest.main()
