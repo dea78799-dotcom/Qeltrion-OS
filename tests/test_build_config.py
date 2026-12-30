@@ -367,5 +367,47 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.assertIn("systemd-timesyncd", packages)
 
 
+    def test_ci_runs_shell_validation_once_outside_python_matrix(self):
+        workflow = (
+            SOURCE_ROOT / ".github/workflows/ci.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("python-tests:", workflow)
+        self.assertIn("shell-validation:", workflow)
+        self.assertIn('python-version: ["3.11", "3.12", "3.13"]', workflow)
+        self.assertEqual(workflow.count("dash -n scripts/qeltrion-audit"), 1)
+
+    def test_live_iso_workflow_caches_apt_packages_and_cancels_superseded_builds(self):
+        workflow = (
+            SOURCE_ROOT / ".github/workflows/build-live-image.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("actions/cache@v4", workflow)
+        self.assertIn("/var/cache/apt/archives", workflow)
+        self.assertIn("cancel-in-progress: true", workflow)
+
+    def test_live_iso_workflow_does_not_build_for_test_only_changes(self):
+        workflow = (
+            SOURCE_ROOT / ".github/workflows/build-live-image.yml"
+        ).read_text(encoding="utf-8")
+        paths = workflow.split("    paths:\\n", 1)[1].split(
+            "  workflow_dispatch:", 1
+        )[0]
+        self.assertNotIn("tests/", paths)
+        self.assertIn("build/live/config/**", paths)
+
+    def test_live_iso_workflow_records_build_phase_timings(self):
+        workflow = (
+            SOURCE_ROOT / ".github/workflows/build-live-image.yml"
+        ).read_text(encoding="utf-8")
+        for metric in (
+            "apt_update_and_install_seconds",
+            "live_build_seconds",
+            "image_and_firmware_validation_seconds",
+            "total_seconds",
+        ):
+            with self.subTest(metric=metric):
+                self.assertIn(metric, workflow)
+
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -47,7 +47,7 @@ permissions:
 
 concurrency:
   group: qeltrion-live-iso-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build-live-iso:
@@ -57,6 +57,17 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+
+      - name: Prepare APT package cache
+        run: mkdir -p "${RUNNER_TEMP}/qeltrion-apt-cache/archives"
+
+      - name: Cache Debian build-tool packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/qeltrion-apt-cache/archives
+          key: qeltrion-apt-${{ runner.os }}-debian-trixie-${{ hashFiles('.github/workflows/build-live-image.yml') }}
+          restore-keys: |
+            qeltrion-apt-${{ runner.os }}-debian-trixie-
 
       - name: Build inside a privileged Debian Trixie container
         shell: bash
@@ -73,15 +84,19 @@ jobs:
             -e QELTRION_DESKTOP_VALIDATION="${QELTRION_DESKTOP_VARIANT}" \
             -v "${GITHUB_WORKSPACE}:/workspace" \
             -v "${RUNNER_TEMP}/qeltrion-artifacts:/artifacts" \
+            -v "${RUNNER_TEMP}/qeltrion-apt-cache/archives:/var/cache/apt/archives" \
             -w /workspace \
             debian:trixie \
             bash -Eeuo pipefail -c '
               set -E
               trap "status=\$?; printf \"ERROR: Live image verification failed at line %s: %s (exit %s)\\n\" \"\$LINENO\" \"\$BASH_COMMAND\" \"\$status\" >&2; exit \"\$status\"" ERR
               export DEBIAN_FRONTEND=noninteractive
+              TOTAL_START=$(date +%s)
+              printf "status=running\\n" > /artifacts/BUILD-TIMINGS.txt
 
-              apt-get update
-              apt-get install -y \
+              APT_START=$(date +%s)
+              apt-get -o Dir::Cache::archives=/var/cache/apt/archives update
+              apt-get -o Dir::Cache::archives=/var/cache/apt/archives install -y \
                 live-build \
                 debootstrap \
                 xorriso \
@@ -92,6 +107,7 @@ jobs:
                 procps \
                 socat \
                 python3
+              APT_SECONDS=$(( $(date +%s) - APT_START ))
 
               cd /workspace/build/live
               QELTRION_DESKTOP_VALIDATION="$QELTRION_DESKTOP_VALIDATION" sh ./auto/config
@@ -111,9 +127,12 @@ jobs:
               test -x config/includes.chroot/usr/local/bin/qeltrion-resources
               test -x config/includes.chroot/usr/local/bin/qeltrion-services
 
+              LIVE_BUILD_START=$(date +%s)
               lb build 2>&1 | tee build.log | tee /artifacts/build.log
               test -s /artifacts/build.log
+              LIVE_BUILD_SECONDS=$(( $(date +%s) - LIVE_BUILD_START ))
 
+              VALIDATION_START=$(date +%s)
               echo "P: Verifying generated ISO and SquashFS."
               ISO=live-image-amd64.hybrid.iso
               test -s "$ISO"
@@ -245,8 +264,28 @@ jobs:
                 exit 1
               fi
 
+              VALIDATION_SECONDS=$(( $(date +%s) - VALIDATION_START ))
+              TOTAL_SECONDS=$(( $(date +%s) - TOTAL_START ))
+              {
+                printf "apt_update_and_install_seconds=%s\\n" "$APT_SECONDS"
+                printf "live_build_seconds=%s\\n" "$LIVE_BUILD_SECONDS"
+                printf "image_and_firmware_validation_seconds=%s\\n" "$VALIDATION_SECONDS"
+                printf "total_seconds=%s\\n" "$TOTAL_SECONDS"
+              } > /artifacts/BUILD-TIMINGS.txt
               echo "P: Qeltrion firmware boot validation completed."
             '
+
+      - name: Publish build timing summary
+        if: always()
+        shell: bash
+        run: |
+          echo "### Qeltrion ISO build timing" >> "$GITHUB_STEP_SUMMARY"
+          timing_file="${RUNNER_TEMP}/qeltrion-artifacts/BUILD-TIMINGS.txt"
+          if [ -s "$timing_file" ]; then
+            sed 's/^/- /' "$timing_file" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- Timing data unavailable; build stopped before timing collection completed." >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload ISO and build evidence
         if: always()
