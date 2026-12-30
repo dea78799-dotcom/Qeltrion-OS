@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "feature/**"
+      - "ci/**"
       - "hardening/**"
     paths:
       - ".github/workflows/build-live-image.yml"
@@ -92,7 +93,7 @@ jobs:
 
               APT_START=$(date +%s)
               apt-get -o Dir::Cache::archives=/var/cache/apt/archives update
-              apt-get -o Dir::Cache::archives=/var/cache/apt/archives install -y \
+              apt-get -o Dir::Cache::archives=/var/cache/apt/archives -o APT::Keep-Downloaded-Packages=true install -y \
                 live-build \
                 debootstrap \
                 xorriso \

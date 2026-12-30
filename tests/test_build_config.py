@@ -409,5 +409,13 @@ class LiveBuildConfigTests(unittest.TestCase):
 
 
 
+    def test_live_iso_workflow_persists_downloaded_packages_in_apt_cache(self):
+        workflow = (
+            SOURCE_ROOT / ".github/workflows/build-live-image.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("APT::Keep-Downloaded-Packages=true", workflow)
+        self.assertIn("ci/**", workflow.split("    branches:", 1)[1].split("    paths:", 1)[0])
+
+
 if __name__ == "__main__":
     unittest.main()
