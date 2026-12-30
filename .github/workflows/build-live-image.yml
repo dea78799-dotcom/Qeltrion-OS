@@ -105,6 +105,11 @@ jobs:
               if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
                 test -s config/package-lists/0100-qeltrion-desktop.list.chroot
               fi
+              if test "$QELTRION_DESKTOP_VALIDATION" = "1"; then
+                test -x config/includes.chroot/usr/local/libexec/qeltrion-desktop-validation
+                test -f config/includes.chroot/etc/xdg/autostart/qeltrion-desktop-validation.desktop
+                grep -Fx "Exec=/usr/local/libexec/qeltrion-desktop-validation" config/includes.chroot/etc/xdg/autostart/qeltrion-desktop-validation.desktop
+              fi
 
               test -x config/includes.chroot/usr/local/bin/qeltrion-audit
               test -x config/hooks/live/0100-qeltrion-identity.hook.chroot
@@ -162,6 +167,13 @@ jobs:
                 done
                 grep -F "usr/bin/startxfce4" /tmp/qeltrion-squashfs-files.txt > /artifacts/XFCE-SESSION-INTEGRATION.txt
                 grep -F "usr/sbin/lightdm" /tmp/qeltrion-squashfs-files.txt > /artifacts/LIGHTDM-INTEGRATION.txt
+                grep -F "usr/local/libexec/qeltrion-desktop-validation" /tmp/qeltrion-squashfs-files.txt > /artifacts/DESKTOP-VALIDATOR-INTEGRATION.txt
+                grep -F "etc/xdg/autostart/qeltrion-desktop-validation.desktop" /tmp/qeltrion-squashfs-files.txt > /artifacts/DESKTOP-AUTOSTART-INTEGRATION.txt
+                unsquashfs -cat "$SQUASHFS" usr/local/libexec/qeltrion-desktop-validation > /artifacts/QELTRION-DESKTOP-VALIDATION-SCRIPT
+                cmp /workspace/scripts/qeltrion-desktop-validation /artifacts/QELTRION-DESKTOP-VALIDATION-SCRIPT
+                dash -n /artifacts/QELTRION-DESKTOP-VALIDATION-SCRIPT
+                unsquashfs -cat "$SQUASHFS" etc/xdg/autostart/qeltrion-desktop-validation.desktop > /artifacts/QELTRION-DESKTOP-AUTOSTART.desktop
+                cmp /workspace/build/desktop-validation/qeltrion-desktop-validation.desktop /artifacts/QELTRION-DESKTOP-AUTOSTART.desktop
               fi
               echo "P: Verifying Qeltrion utilities inside SquashFS."
               grep -F "usr/local/bin/qeltrion-audit" /tmp/qeltrion-squashfs-files.txt \
@@ -245,18 +257,22 @@ jobs:
               } > /artifacts/RUNTIME-ACCOUNT-LIMITATIONS.txt
 
               BOOT_VALIDATION_FAILED=0
-              echo "P: Validating the ISO through legacy BIOS firmware."
-              if ! QELTRION_BOOT_TIMEOUT_SECONDS=180 \
-                sh /workspace/scripts/qeltrion-boot-validation bios "$PWD/$ISO" /artifacts/boot-bios; then
-                echo "ERROR: BIOS firmware validation failed; continuing to UEFI validation." >&2
-                BOOT_VALIDATION_FAILED=1
-              fi
+              if test "$QELTRION_DESKTOP_VALIDATION" != "1"; then
+                echo "P: Validating the ISO through legacy BIOS firmware."
+                if ! QELTRION_BOOT_TIMEOUT_SECONDS=180 \
+                  sh /workspace/scripts/qeltrion-boot-validation bios "$PWD/$ISO" /artifacts/boot-bios; then
+                  echo "ERROR: BIOS firmware validation failed; continuing to UEFI validation." >&2
+                  BOOT_VALIDATION_FAILED=1
+                fi
 
-              echo "P: Validating the ISO through UEFI firmware (OVMF)."
-              if ! QELTRION_BOOT_TIMEOUT_SECONDS=180 \
-                sh /workspace/scripts/qeltrion-boot-validation uefi "$PWD/$ISO" /artifacts/boot-uefi; then
-                echo "ERROR: UEFI firmware validation failed." >&2
-                BOOT_VALIDATION_FAILED=1
+                echo "P: Validating the ISO through UEFI firmware (OVMF)."
+                if ! QELTRION_BOOT_TIMEOUT_SECONDS=180 \
+                  sh /workspace/scripts/qeltrion-boot-validation uefi "$PWD/$ISO" /artifacts/boot-uefi; then
+                  echo "ERROR: UEFI firmware validation failed." >&2
+                  BOOT_VALIDATION_FAILED=1
+                fi
+              else
+                echo "P: Desktop validation includes BIOS and UEFI boot coverage; skipping duplicate serial-only boots."
               fi
 
               if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
