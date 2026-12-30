@@ -181,6 +181,26 @@ class BootValidationContractTests(unittest.TestCase):
         for token in ("xdpyinfo", "xfce4-session", "xfce4-panel", "lightdm", "xterm", "QELTRION_DESKTOP_VALIDATION_PASS"):
             self.assertIn(token, source)
 
+
+    def test_desktop_validation_emits_start_marker_before_waiting_for_xfce(self):
+        source = DESKTOP.read_text()
+        self.assertIn('report "QELTRION_DESKTOP_VALIDATION_START"', source)
+        self.assertLess(
+            source.index('report "QELTRION_DESKTOP_VALIDATION_START"'),
+            source.index('while [ "$elapsed" -lt "$TIMEOUT" ]'),
+        )
+
+    def test_desktop_runner_detects_missing_autostart_and_captures_diagnostics(self):
+        source = RUNNER.read_text()
+        self.assertIn("pam_unix(lightdm-autologin:session): session opened", source)
+        self.assertIn("DESKTOP_AUTOSTART_GRACE_SECONDS", source)
+        self.assertIn("QELTRION_DESKTOP_VALIDATION_START", source)
+        self.assertIn("capture_screenshot desktop-autostart-failure", source)
+
+    def test_desktop_timeout_captures_a_diagnostic_screenshot(self):
+        source = RUNNER.read_text()
+        self.assertIn("capture_screenshot desktop-timeout-screen", source)
+
     def test_desktop_uefi_mode_is_declared_with_ovmf_and_guest_validation(self):
         source = RUNNER.read_text()
         workflow = (ROOT / ".github/workflows/build-live-image.yml").read_text()
