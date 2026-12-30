@@ -419,7 +419,10 @@ class LiveBuildConfigTests(unittest.TestCase):
 
     def test_workflow_exports_permissions_for_qeltrion_utilities(self):
         workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
-        self.assertIn("grep -E 'qeltrion-(audit|identity|time|battery|apps|control|info|processes|resources|services)'", workflow)
+        self.assertRegex(
+            workflow,
+            r"""grep -E ["']qeltrion-\(audit\|identity\|time\|battery\|apps\|control\|info\|processes\|resources\|services\)["']""",
+        )
         self.assertIn('/artifacts/FILE-PERMISSIONS.txt', workflow)
 
 
