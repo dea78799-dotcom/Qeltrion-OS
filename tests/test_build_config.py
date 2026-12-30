@@ -44,9 +44,16 @@ class LiveBuildConfigTests(unittest.TestCase):
         )
         staged.parent.mkdir(parents=True, exist_ok=True)
         staged.write_text("stale-desktop-package\\n", encoding="utf-8")
+        validation_staged = (
+            self.repo
+            / "build/live/config/package-lists/0200-qeltrion-desktop-validation.list.chroot"
+        )
+        validation_staged.parent.mkdir(parents=True, exist_ok=True)
+        validation_staged.write_text("stale-validation-package\\n", encoding="utf-8")
         result = self._run_config()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(staged.exists())
+        self.assertFalse(validation_staged.exists())
 
     def test_desktop_variant_stages_its_separate_package_manifest(self):
         self.env["QELTRION_DESKTOP_VARIANT"] = "1"
@@ -62,6 +69,49 @@ class LiveBuildConfigTests(unittest.TestCase):
             staged.read_text(encoding="utf-8"),
             source.read_text(encoding="utf-8"),
         )
+
+    def test_desktop_validation_stages_ci_only_package_manifest(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        self.env["QELTRION_DESKTOP_VALIDATION"] = "1"
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        source = self.repo / "build/desktop-validation/package-list.txt"
+        staged = (
+            self.repo
+            / "build/live/config/package-lists/0200-qeltrion-desktop-validation.list.chroot"
+        )
+        self.assertTrue(staged.is_file())
+        self.assertEqual(
+            staged.read_text(encoding="utf-8"),
+            source.read_text(encoding="utf-8"),
+        )
+        desktop_manifest = (
+            self.repo / "build/live/config/package-lists/0100-qeltrion-desktop.list.chroot"
+        ).read_text(encoding="utf-8").splitlines()
+        for package in ("x11-utils", "procps", "xterm"):
+            self.assertNotIn(package, desktop_manifest)
+
+    def test_regular_desktop_build_removes_stale_ci_only_package_manifest(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        self.env["QELTRION_DESKTOP_VALIDATION"] = "0"
+        staged = (
+            self.repo
+            / "build/live/config/package-lists/0200-qeltrion-desktop-validation.list.chroot"
+        )
+        staged.parent.mkdir(parents=True, exist_ok=True)
+        staged.write_text("stale-ci-package\n", encoding="utf-8")
+        result = self._run_config()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(staged.exists())
+
+    def test_desktop_validation_fails_when_ci_package_manifest_is_missing(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        self.env["QELTRION_DESKTOP_VALIDATION"] = "1"
+        source = self.repo / "build/desktop-validation/package-list.txt"
+        source.unlink(missing_ok=True)
+        result = self._run_config()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("desktop validation package manifest", result.stderr.lower())
 
     def test_invalid_desktop_variant_value_is_rejected(self):
         self.env["QELTRION_DESKTOP_VARIANT"] = "yes"
@@ -358,6 +408,29 @@ class LiveBuildConfigTests(unittest.TestCase):
         for relative_path in staged_paths:
             with self.subTest(staged_path=relative_path):
                 self.assertFalse((self.repo / relative_path).exists(), relative_path)
+
+
+    def test_workflow_exports_account_and_group_evidence_without_shadow(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        self.assertIn('unsquashfs -cat "$SQUASHFS" etc/passwd > /artifacts/ETC-PASSWD.txt', workflow)
+        self.assertIn('unsquashfs -cat "$SQUASHFS" etc/group > /artifacts/ETC-GROUP.txt', workflow)
+        self.assertIn('/artifacts/SUDOERS-POLICY-INVENTORY.txt', workflow)
+        self.assertNotIn('unsquashfs -cat "$SQUASHFS" etc/shadow', workflow)
+
+    def test_workflow_exports_permissions_for_qeltrion_utilities(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        self.assertRegex(
+            workflow,
+            r"""grep -E ["']qeltrion-\(audit\|identity\|time\|battery\|apps\|control\|info\|processes\|resources\|services\)["']""",
+        )
+        self.assertIn('/artifacts/FILE-PERMISSIONS.txt', workflow)
+
+
+    def test_container_build_script_does_not_break_outer_single_quote(self):
+        workflow = (SOURCE_ROOT / ".github/workflows/build-live-image.yml").read_text(encoding="utf-8")
+        run_script = workflow.split("        run: |", 1)[1].split("\n      - name:", 1)[0]
+        container_script = run_script.split("bash -Eeuo pipefail -c '", 1)[1].rsplit("\n            '", 1)[0]
+        self.assertNotIn("'", container_script)
 
 if __name__ == "__main__":
     unittest.main()

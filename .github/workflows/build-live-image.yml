@@ -41,6 +41,11 @@ on:
         options:
           - console
           - desktop
+      desktop_validation:
+        description: "Opt in to CI-only Xfce validation and temporary LightDM autologin"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -62,6 +67,7 @@ jobs:
         shell: bash
         env:
           QELTRION_DESKTOP_VARIANT: ${{ github.event_name == 'workflow_dispatch' && inputs.variant == 'desktop' && '1' || '0' }}
+          QELTRION_DESKTOP_VALIDATION: ${{ github.event_name == 'workflow_dispatch' && inputs.variant == 'desktop' && inputs.desktop_validation && '1' || '0' }}
         run: |
           set -Eeuo pipefail
           mkdir -p "${RUNNER_TEMP}/qeltrion-artifacts"
@@ -70,7 +76,7 @@ jobs:
             -e QELTRION_SOURCE_SHA="${GITHUB_SHA}" \
             -e QELTRION_RUN_ID="${GITHUB_RUN_ID}" \
             -e QELTRION_DESKTOP_VARIANT="${QELTRION_DESKTOP_VARIANT}" \
-            -e QELTRION_DESKTOP_VALIDATION="${QELTRION_DESKTOP_VARIANT}" \
+            -e QELTRION_DESKTOP_VALIDATION="${QELTRION_DESKTOP_VALIDATION}" \
             -v "${GITHUB_WORKSPACE}:/workspace" \
             -v "${RUNNER_TEMP}/qeltrion-artifacts:/artifacts" \
             -w /workspace \
@@ -98,6 +104,11 @@ jobs:
 
               if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
                 test -s config/package-lists/0100-qeltrion-desktop.list.chroot
+              fi
+              if test "$QELTRION_DESKTOP_VALIDATION" = "1"; then
+                test -x config/includes.chroot/usr/local/libexec/qeltrion-desktop-validation
+                test -f config/includes.chroot/etc/xdg/autostart/qeltrion-desktop-validation.desktop
+                grep -Fx "Exec=/usr/local/libexec/qeltrion-desktop-validation" config/includes.chroot/etc/xdg/autostart/qeltrion-desktop-validation.desktop
               fi
 
               test -x config/includes.chroot/usr/local/bin/qeltrion-audit
@@ -148,8 +159,21 @@ jobs:
                     exit 1
                   fi
                 done
+                for package in x11-utils procps xterm; do
+                  if ! awk -v wanted="$package" "\$1 == \"Package:\" { package_name = \$2 } \$1 == \"Status:\" && package_name == wanted && \$4 == \"installed\" { found = 1 } END { exit !found }" /artifacts/DPKG-STATUS.txt; then
+                    printf "ERROR: CI-only desktop validation package is not installed: %s\n" "$package" >&2
+                    exit 1
+                  fi
+                done
                 grep -F "usr/bin/startxfce4" /tmp/qeltrion-squashfs-files.txt > /artifacts/XFCE-SESSION-INTEGRATION.txt
                 grep -F "usr/sbin/lightdm" /tmp/qeltrion-squashfs-files.txt > /artifacts/LIGHTDM-INTEGRATION.txt
+                grep -F "usr/local/libexec/qeltrion-desktop-validation" /tmp/qeltrion-squashfs-files.txt > /artifacts/DESKTOP-VALIDATOR-INTEGRATION.txt
+                grep -F "etc/xdg/autostart/qeltrion-desktop-validation.desktop" /tmp/qeltrion-squashfs-files.txt > /artifacts/DESKTOP-AUTOSTART-INTEGRATION.txt
+                unsquashfs -cat "$SQUASHFS" usr/local/libexec/qeltrion-desktop-validation > /artifacts/QELTRION-DESKTOP-VALIDATION-SCRIPT
+                cmp /workspace/scripts/qeltrion-desktop-validation /artifacts/QELTRION-DESKTOP-VALIDATION-SCRIPT
+                dash -n /artifacts/QELTRION-DESKTOP-VALIDATION-SCRIPT
+                unsquashfs -cat "$SQUASHFS" etc/xdg/autostart/qeltrion-desktop-validation.desktop > /artifacts/QELTRION-DESKTOP-AUTOSTART.desktop
+                cmp /workspace/build/desktop-validation/qeltrion-desktop-validation.desktop /artifacts/QELTRION-DESKTOP-AUTOSTART.desktop
               fi
               echo "P: Verifying Qeltrion utilities inside SquashFS."
               grep -F "usr/local/bin/qeltrion-audit" /tmp/qeltrion-squashfs-files.txt \
@@ -191,13 +215,13 @@ jobs:
               unsquashfs -cat "$SQUASHFS" usr/local/bin/qeltrion-services > /artifacts/QELTRION-SERVICES-SCRIPT
               cmp /workspace/scripts/qeltrion-services /artifacts/QELTRION-SERVICES-SCRIPT
               dash -n /artifacts/QELTRION-SERVICES-SCRIPT
-              grep -Fx 'ID=qeltrion' /artifacts/OS-RELEASE.txt > /dev/null
-              grep -Fx 'ID_LIKE=debian' /artifacts/OS-RELEASE.txt > /dev/null
+              grep -Fx "ID=qeltrion" /artifacts/OS-RELEASE.txt > /dev/null
+              grep -Fx "ID_LIKE=debian" /artifacts/OS-RELEASE.txt > /dev/null
               grep -Fx "VERSION_ID=\"0.1\"" /artifacts/OS-RELEASE.txt > /dev/null
-              grep -Fx 'DEBIAN_CODENAME=trixie' /artifacts/OS-RELEASE.txt > /dev/null
+              grep -Fx "DEBIAN_CODENAME=trixie" /artifacts/OS-RELEASE.txt > /dev/null
 
               unsquashfs -cat "$SQUASHFS" etc/hostname > /artifacts/HOSTNAME.txt
-              grep -Fx 'qeltrion' /artifacts/HOSTNAME.txt > /dev/null
+              grep -Fx "qeltrion" /artifacts/HOSTNAME.txt > /dev/null
               unsquashfs -cat "$SQUASHFS" etc/issue > /artifacts/ISSUE.txt
               grep -F "Qeltrion OS 0.1 Prototype" /artifacts/ISSUE.txt > /dev/null
               {
@@ -209,19 +233,46 @@ jobs:
                 cat /artifacts/ISSUE.txt
               } > /artifacts/IDENTITY-INTEGRATION.txt
 
-              BOOT_VALIDATION_FAILED=0
-              echo "P: Validating the ISO through legacy BIOS firmware."
-              if ! QELTRION_BOOT_TIMEOUT_SECONDS=180 \
-                sh /workspace/scripts/qeltrion-boot-validation bios "$PWD/$ISO" /artifacts/boot-bios; then
-                echo "ERROR: BIOS firmware validation failed; continuing to UEFI validation." >&2
-                BOOT_VALIDATION_FAILED=1
-              fi
+              echo "P: Capturing non-secret account, sudo policy, and file-permission evidence."
+              unsquashfs -cat "$SQUASHFS" etc/passwd > /artifacts/ETC-PASSWD.txt
+              unsquashfs -cat "$SQUASHFS" etc/group > /artifacts/ETC-GROUP.txt
+              {
+                if grep -Fq "etc/sudoers" /tmp/qeltrion-squashfs-files.txt; then
+                  grep -E "etc/sudoers" /tmp/qeltrion-squashfs-files.txt
+                else
+                  printf "sudoers_file=NOT_PRESENT_IN_STATIC_ROOTFS\\n"
+                fi
+                if grep -Fq "etc/sudoers.d/" /tmp/qeltrion-squashfs-files.txt; then
+                  grep -E "etc/sudoers.d/" /tmp/qeltrion-squashfs-files.txt
+                else
+                  printf "sudoers_dropins=NOT_PRESENT_IN_STATIC_ROOTFS\\n"
+                fi
+              } > /artifacts/SUDOERS-POLICY-INVENTORY.txt
+              grep -E "qeltrion-(audit|identity|time|battery|apps|control|info|processes|resources|services)" \
+                /tmp/qeltrion-squashfs-files.txt > /artifacts/FILE-PERMISSIONS.txt
+              {
+                printf "runtime_live_user=NOT_VERIFIED_BY_STATIC_SQUASHFS_INSPECTION\\n"
+                printf "runtime_sudo_access=NOT_VERIFIED_BY_STATIC_SQUASHFS_INSPECTION\\n"
+                printf "note=Debian live-config may create or configure the live user during boot.\\n"
+              } > /artifacts/RUNTIME-ACCOUNT-LIMITATIONS.txt
 
-              echo "P: Validating the ISO through UEFI firmware (OVMF)."
-              if ! QELTRION_BOOT_TIMEOUT_SECONDS=180 \
-                sh /workspace/scripts/qeltrion-boot-validation uefi "$PWD/$ISO" /artifacts/boot-uefi; then
-                echo "ERROR: UEFI firmware validation failed." >&2
-                BOOT_VALIDATION_FAILED=1
+              BOOT_VALIDATION_FAILED=0
+              if test "$QELTRION_DESKTOP_VALIDATION" != "1"; then
+                echo "P: Validating the ISO through legacy BIOS firmware."
+                if ! QELTRION_BOOT_TIMEOUT_SECONDS=180 \
+                  sh /workspace/scripts/qeltrion-boot-validation bios "$PWD/$ISO" /artifacts/boot-bios; then
+                  echo "ERROR: BIOS firmware validation failed; continuing to UEFI validation." >&2
+                  BOOT_VALIDATION_FAILED=1
+                fi
+
+                echo "P: Validating the ISO through UEFI firmware (OVMF)."
+                if ! QELTRION_BOOT_TIMEOUT_SECONDS=180 \
+                  sh /workspace/scripts/qeltrion-boot-validation uefi "$PWD/$ISO" /artifacts/boot-uefi; then
+                  echo "ERROR: UEFI firmware validation failed." >&2
+                  BOOT_VALIDATION_FAILED=1
+                fi
+              else
+                echo "P: Desktop validation includes BIOS and UEFI boot coverage; skipping duplicate serial-only boots."
               fi
 
               if test "$QELTRION_DESKTOP_VARIANT" = "1"; then

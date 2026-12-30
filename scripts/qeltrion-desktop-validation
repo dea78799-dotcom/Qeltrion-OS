@@ -16,6 +16,9 @@ fail() {
 case "$TIMEOUT" in ''|*[!0-9]*) fail "invalid session timeout" ;; esac
 [ "$TIMEOUT" -gt 0 ] || fail "session timeout must be positive"
 
+report "QELTRION_DESKTOP_VALIDATION_START"
+report "QELTRION_DESKTOP_VALIDATION_ENV: DISPLAY=${DISPLAY:-unset} XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-unset} XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-unset}"
+
 elapsed=0
 while [ "$elapsed" -lt "$TIMEOUT" ]; do
     if [ -n "${DISPLAY:-}" ] && command -v xdpyinfo >/dev/null 2>&1 \
