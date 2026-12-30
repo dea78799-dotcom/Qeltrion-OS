@@ -240,11 +240,10 @@ done
 if [ "$DESKTOP_MODE" = "1" ]; then
     capture_screenshot desktop-timeout-screen || true
 elif [ -e "$MONITOR_SOCKET" ] && command -v socat >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
-        if capture_screenshot firmware-timeout-screen; then
-            printf 'Firmware timeout screenshot captured for diagnosis.\n'
-        fi
-    else
-        printf 'Firmware timeout screenshot unavailable; monitor socket or capture tools are missing.\n' >> "$EVIDENCE_DIR/screenshot-validation.log"
+    if capture_screenshot firmware-timeout-screen; then
+        printf 'Firmware timeout screenshot captured for diagnosis.\n'
     fi
+else
+    printf 'Firmware timeout screenshot unavailable; monitor socket or capture tools are missing.\n' >> "$EVIDENCE_DIR/screenshot-validation.log"
 fi
 fail "QEMU $MODE boot did not reach the required guest readiness marker within $TIMEOUT_SECONDS second(s)."
