@@ -272,6 +272,16 @@ jobs:
               echo "P: Qeltrion firmware boot validation completed."
             '
 
+      - name: Prepare APT cache for Actions upload
+        if: always()
+        shell: bash
+        run: |
+          cache_dir="${RUNNER_TEMP}/qeltrion-apt-cache/archives"
+          sudo rm -f "$cache_dir/lock"
+          sudo rm -rf "$cache_dir/partial"
+          mkdir -p "$cache_dir/partial"
+          sudo chown -R "$(id -u):$(id -g)" "$cache_dir"
+
       - name: Publish build timing summary
         if: always()
         shell: bash
