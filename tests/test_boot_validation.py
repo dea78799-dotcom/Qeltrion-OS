@@ -181,6 +181,37 @@ class BootValidationContractTests(unittest.TestCase):
         for token in ("xdpyinfo", "xfce4-session", "xfce4-panel", "lightdm", "xterm", "QELTRION_DESKTOP_VALIDATION_PASS"):
             self.assertIn(token, source)
 
+
+    def test_desktop_validation_emits_start_marker_before_waiting_for_xfce(self):
+        source = DESKTOP.read_text()
+        self.assertIn('report "QELTRION_DESKTOP_VALIDATION_START"', source)
+        self.assertLess(
+            source.index('report "QELTRION_DESKTOP_VALIDATION_START"'),
+            source.index('while [ "$elapsed" -lt "$TIMEOUT" ]'),
+        )
+
+    def test_desktop_runner_detects_missing_autostart_and_captures_diagnostics(self):
+        source = RUNNER.read_text()
+        self.assertIn("pam_unix(lightdm-autologin:session): session opened", source)
+        self.assertIn("DESKTOP_AUTOSTART_GRACE_SECONDS", source)
+        self.assertIn("QELTRION_DESKTOP_VALIDATION_START", source)
+        self.assertIn("capture_screenshot desktop-autostart-failure", source)
+
+    def test_desktop_timeout_captures_a_diagnostic_screenshot(self):
+        source = RUNNER.read_text()
+        self.assertIn("capture_screenshot desktop-timeout-screen", source)
+
+    def test_desktop_validation_skips_duplicate_generic_firmware_boots(self):
+        workflow = (ROOT / ".github/workflows/build-live-image.yml").read_text()
+        self.assertIn('if test "$QELTRION_DESKTOP_VALIDATION" != "1"; then', workflow)
+        self.assertIn("Desktop validation includes BIOS and UEFI boot coverage", workflow)
+
+    def test_desktop_validation_script_and_autostart_are_verified_in_squashfs(self):
+        workflow = (ROOT / ".github/workflows/build-live-image.yml").read_text()
+        self.assertIn("usr/local/libexec/qeltrion-desktop-validation", workflow)
+        self.assertIn("etc/xdg/autostart/qeltrion-desktop-validation.desktop", workflow)
+        self.assertIn("cmp /workspace/scripts/qeltrion-desktop-validation", workflow)
+
     def test_desktop_uefi_mode_is_declared_with_ovmf_and_guest_validation(self):
         source = RUNNER.read_text()
         workflow = (ROOT / ".github/workflows/build-live-image.yml").read_text()
@@ -192,7 +223,7 @@ class BootValidationContractTests(unittest.TestCase):
         self.assertIn("desktop-uefi", workflow)
 
 
-    def _run_desktop_session_with_service_stub(self, failed_action=None):
+    def _run_desktop_session_with_service_stub(self, failed_action=None, passwordless_sudo=False):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = pathlib.Path(temporary.name)
@@ -206,6 +237,14 @@ class BootValidationContractTests(unittest.TestCase):
             stub.write_text("""#!/bin/sh
 exit 0
 """, encoding="utf-8")
+            stub.chmod(0o755)
+
+        for name, body in (
+            ("id", "echo 'user sudo'"),
+            ("sudo", "exit 0" if passwordless_sudo else "exit 1"),
+        ):
+            stub = fake_bin / name
+            stub.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
             stub.chmod(0o755)
 
         logger = fake_bin / "logger"
@@ -266,6 +305,12 @@ printf 'terminal-ok\n' > /tmp/qeltrion-terminal-launch.ok
         self.assertIn("QELTRION_DESKTOP_SERVICES_PASS", log)
         self.assertIn("QELTRION_DESKTOP_VALIDATION_PASS", log)
 
+    def test_desktop_session_fails_when_sudo_needs_no_password(self):
+        result, log, service_calls = self._run_desktop_session_with_service_stub(passwordless_sudo=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(service_calls, [])
+        self.assertIn("sudo works without a password", log)
+
     def test_desktop_session_fails_when_service_inventory_cannot_be_read(self):
         result, log, service_calls = self._run_desktop_session_with_service_stub("list")
         self.assertNotEqual(result.returncode, 0)
@@ -280,13 +325,16 @@ printf 'terminal-ok\n' > /tmp/qeltrion-terminal-launch.ok
         self.assertIn('if [ "$DESKTOP_VALIDATION" = "1" ]', source)
         self.assertIn("DESKTOP_VALIDATION_AUTOLOGIN_DEST", source)
 
-    def test_host_process_monitor_dependency_is_declared(self):
+    def test_ci_desktop_validation_dependencies_are_separate_from_desktop(self):
         source = RUNNER.read_text()
         workflow = (ROOT / ".github/workflows/build-live-image.yml").read_text()
         desktop_packages = (ROOT / "build/variants/desktop/package-list.txt").read_text()
+        validation_packages = (ROOT / "build/desktop-validation/package-list.txt").read_text()
         self.assertIn(" cp ps socat; do", source)
         self.assertIn("                procps \\", workflow)
-        self.assertIn("procps", desktop_packages)
+        for package in ("x11-utils", "procps", "xterm"):
+            self.assertIn(package, validation_packages.splitlines())
+            self.assertNotIn(package, desktop_packages.splitlines())
 
 
 if __name__ == "__main__":

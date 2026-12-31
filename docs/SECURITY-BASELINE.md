@@ -6,7 +6,7 @@ This document defines minimum security properties for future Qeltrion image chan
 
 ## 1. Scope and assumptions
 
-Initial target: Debian 13 Trixie amd64 Live image, exercised in QEMU for development and defensive-security education. The prototype is not a trusted security boundary. It has no custom hardening profile, desktop, installer, update channel, or supported release.
+Initial target: Debian 13 Trixie amd64 Live image, exercised in QEMU for development and defensive-security education. The prototype is not a trusted security boundary. It has no custom hardening profile, installer, update channel, or supported release; an optional Xfce Desktop variant is under manual validation.
 
 ## 2. Security objectives
 

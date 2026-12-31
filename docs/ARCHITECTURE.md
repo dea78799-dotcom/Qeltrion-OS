@@ -1,6 +1,6 @@
 # Qeltrion OS — Initial Architecture
 
-**Status:** Debian base decision 0001 is accepted. Qeltrion 0.1 identity and command-line utilities are integrated into the Console image. The optional Xfce/X.Org/LightDM Desktop variant is under hosted build and runtime validation.
+**Status:** Debian base decision 0001 is accepted. Qeltrion 0.1 identity and command-line utilities are integrated into the Console image. The optional Xfce/X.Org/LightDM Desktop variant has passed hosted BIOS and UEFI guest-session validation; manual visual, input, recovery, and hardware checks remain open.
 
 ## 1. Architecture strategy
 
@@ -33,7 +33,7 @@ A curated set of tools for system inspection, network visibility, vulnerability 
 Every included tool must have a documented source, license, maintenance status, purpose, and safe-use guidance. Inclusion is not an endorsement for use against systems without permission.
 
 ### D. User experience
-The default Console image remains text-only. For the first graphical prototype, [ADR 0002](decisions/0002-desktop-environment.md) selects Xfce on X.Org with LightDM as a reversible baseline. This is not yet the finished Qeltrion desktop; graphical login, session behavior, input, resolution, and resource use still require validation.
+The default Console image remains text-only. For the first graphical prototype, [ADR 0002](decisions/0002-desktop-environment.md) selects Xfce on X.Org with LightDM as a reversible baseline. Hosted QEMU has validated the X.Org/Xfce session and panel through BIOS and UEFI. This is not the finished Qeltrion desktop; greeter appearance, keyboard/mouse, resolution changes, TTY recovery, resource behavior on physical hardware, and hardware compatibility remain to be checked.
 
 ### E. Updates and integrity
 Use upstream package signatures and repository metadata. Qeltrion-specific release artifacts should publish checksums and a component inventory. Any custom repository must have a documented signing and key-rotation process before public use.
@@ -75,8 +75,8 @@ Do not create empty directories solely to make the tree look complete.
 | Decision | Current status | Evidence required |
 |---|---|---|
 | Debian base for first prototype | Debian 13 Trixie Stable; minimal Live image built and booted in QEMU | Reproducible build and boot evidence recorded |
-| Qeltrion identity | 0.1 prototype metadata and chroot hook implemented; new ISO verification pending | SquashFS identity checks and QEMU boot evidence |
-| Desktop environment | Xfce + X.Org + LightDM selected as an opt-in prototype in ADR 0002; not visually validated | Graphical QEMU test, unprivileged session, input, resolution, resource use, accessibility, maintenance |
+| Qeltrion identity | 0.1 prototype metadata and chroot hook verified in the hosted Desktop/Console image build | SquashFS identity checks and QEMU boot evidence |
+| Desktop environment | Xfce + X.Org + LightDM selected as an opt-in prototype; BIOS/UEFI guest session passes, human greeter and hardware checks remain | Graphical QEMU test, unprivileged session, input, resolution, resource use, accessibility, maintenance |
 | Live image and installer scope | Minimal Live image first; installer TBD | Prototype and installation testing |
 | Default tool collection | TBD | Threat model, user needs, license and maintenance review |
 | Secure Boot support | TBD | Signing, key ownership, reproducible release process |
