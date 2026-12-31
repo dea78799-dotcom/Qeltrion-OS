@@ -417,5 +417,20 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.assertIn("ci/**", workflow.split("    branches:", 1)[1].split("    paths:", 1)[0])
 
 
+
+    def test_live_iso_workflow_restores_apt_cache_ownership_after_container_build(self):
+        workflow = (
+            SOURCE_ROOT / ".github/workflows/build-live-image.yml"
+        ).read_text(encoding="utf-8")
+        cleanup = workflow.split(
+            "      - name: Prepare APT cache for Actions upload", 1
+        )[1].split("      - name: Publish build timing summary", 1)[0]
+        self.assertIn("if: always()", cleanup)
+        self.assertIn('sudo rm -f "$cache_dir/lock"', cleanup)
+        self.assertIn('sudo rm -rf "$cache_dir/partial"', cleanup)
+        self.assertIn(
+            'sudo chown -R "$(id -u):$(id -g)" "$cache_dir"', cleanup
+        )
+
 if __name__ == "__main__":
     unittest.main()
