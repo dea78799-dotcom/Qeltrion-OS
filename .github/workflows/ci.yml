@@ -15,9 +15,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tests:
-    name: Python ${{ matrix.python-version }} and shell validation
+  python-tests:
+    name: Python ${{ matrix.python-version }} unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -32,7 +33,15 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Run unit tests
-        run: python -m unittest discover -s tests -v
+        run: time python -m unittest discover -s tests -v
+
+  shell-validation:
+    name: POSIX shell syntax validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
 
       - name: Validate POSIX shell syntax
         run: |
