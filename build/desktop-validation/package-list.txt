@@ -1,0 +1,5 @@
+# Dependencies used only by the automated graphical guest validation.
+# Keep these out of the regular optional Desktop package set.
+x11-utils
+procps
+xterm

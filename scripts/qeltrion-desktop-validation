@@ -16,6 +16,9 @@ fail() {
 case "$TIMEOUT" in ''|*[!0-9]*) fail "invalid session timeout" ;; esac
 [ "$TIMEOUT" -gt 0 ] || fail "session timeout must be positive"
 
+report "QELTRION_DESKTOP_VALIDATION_START"
+report "QELTRION_DESKTOP_VALIDATION_ENV: DISPLAY=${DISPLAY:-unset} XDG_SESSION_TYPE=${XDG_SESSION_TYPE:-unset} XDG_CURRENT_DESKTOP=${XDG_CURRENT_DESKTOP:-unset}"
+
 elapsed=0
 while [ "$elapsed" -lt "$TIMEOUT" ]; do
     if [ -n "${DISPLAY:-}" ] && command -v xdpyinfo >/dev/null 2>&1 \
@@ -37,6 +40,12 @@ pgrep -x lightdm >/dev/null 2>&1 || fail "LightDM is not running"
 report "QELTRION_DESKTOP_XORG_PASS"
 report "QELTRION_DESKTOP_XFCE_SESSION_PASS"
 report "QELTRION_DESKTOP_PANEL_PASS"
+
+id -nG | tr ' ' '\n' | grep -qx sudo || fail "live user is not in the sudo group"
+if sudo -n true >/dev/null 2>&1; then
+    fail "sudo works without a password"
+fi
+report "QELTRION_DESKTOP_PRIVILEGE_PASS"
 
 if ! command -v qeltrion-services >/dev/null 2>&1; then
     fail "qeltrion-services is not installed"

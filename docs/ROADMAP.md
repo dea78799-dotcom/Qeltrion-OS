@@ -33,6 +33,14 @@ This roadmap describes evidence gates, not promised release dates. A phase is co
 
 **Exit criteria:** Another developer can reproduce and boot a functionally equivalent test image, with automated checks and inspectable build inputs.
 
+### Latest Desktop package-separation evidence (2026-12-29)
+
+On source commit `f3d0466c687dc9ccab7c33e916067729a4225eb5`, final-head source CI [run 52448629356](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52448629356) passed 115 tests on each of Python 3.11, 3.12, and 3.13 (345 test executions total), plus POSIX shell syntax checks. The separate Desktop ISO build and guest-validation workflow [run 52503949790](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52503949790) completed successfully on the same commit. The generated image passed package/SquashFS validation, BIOS and UEFI serial-login checks, and X.Org/Xfce guest-session checks in both firmware modes. The guest checks include LightDM, Xfce session and panel, terminal launch, read-only service-monitor commands, and valid non-uniform session screenshots.
+
+The normal Desktop manifest now excludes the CI-only packages `x11-utils`, `procps`, and `xterm`; these are staged only for the automated validation profile. The read-only `scripts/qeltrion-audit` was not changed by this work. PR [#12](https://github.com/dea78799-dotcom/Qeltrion-OS/pull/12) remains open as Draft and is not merged.
+
+Remaining manual gates: visually review the LightDM greeter, test keyboard/pointer interaction, change display resolution, verify TTY recovery, and test at least one physical amd64 machine. The QEMU results do not prove these properties.
+
 ## Phase 2 — Qeltrion identity and security baseline
 **Status:** Qeltrion 0.1 identity and the read-only Audit, clock, battery, application inventory, system information, process inventory, and resource monitor are integrated into the Console ISO. The hosted image passed SquashFS utility/identity checks and the QEMU serial-login smoke test in run [52211960751](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52211960751). Latest source CI passed all 79 tests on Python 3.11, 3.12, and 3.13 in run [52294157537](https://github.com/dea78799-dotcom/Qeltrion-OS/actions/runs/52294157537); earlier 74-test runs remain historical evidence. Partial APT policy checks are implemented; repository trust, package provenance, and verified NTP configuration remain pending.
 

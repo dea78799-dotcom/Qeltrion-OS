@@ -25,6 +25,8 @@ SERVICES_SOURCE="$REPO_ROOT/scripts/qeltrion-services"
 SERVICES_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/bin/qeltrion-services"
 DESKTOP_LIST_SOURCE="$REPO_ROOT/build/variants/desktop/package-list.txt"
 DESKTOP_LIST_DEST="$SCRIPT_DIR/../config/package-lists/0100-qeltrion-desktop.list.chroot"
+DESKTOP_VALIDATION_LIST_SOURCE="$REPO_ROOT/build/desktop-validation/package-list.txt"
+DESKTOP_VALIDATION_LIST_DEST="$SCRIPT_DIR/../config/package-lists/0200-qeltrion-desktop-validation.list.chroot"
 DESKTOP_VALIDATION_SOURCE="$REPO_ROOT/scripts/qeltrion-desktop-validation"
 DESKTOP_VALIDATION_DEST="$SCRIPT_DIR/../config/includes.chroot/usr/local/libexec/qeltrion-desktop-validation"
 DESKTOP_VALIDATION_AUTOLOGIN_SOURCE="$REPO_ROOT/build/desktop-validation/50-qeltrion-validation-autologin.conf"
@@ -102,6 +104,22 @@ case "$DESKTOP_VALIDATION" in
     *) printf 'ERROR: QELTRION_DESKTOP_VALIDATION must be 0 or 1.\n' >&2; exit 2 ;;
 esac
 
+SERIAL_CONSOLE=${QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE:-0}
+case "$SERIAL_CONSOLE" in
+    0|1) ;;
+    *) printf 'ERROR: QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE must be 0 or 1.\n' >&2; exit 2 ;;
+esac
+
+# Administrative commands must ask for a password: skip the Debian Live "sudo"
+# and "policykit" components, which grant the live user root without one, and
+# keep the user in the sudo group. No automatic graphical login.
+BOOT_APPEND="boot=live components live-config.nocomponents=sudo,policykit live-config.nox11autologin"
+BOOT_APPEND="$BOOT_APPEND live-config.user-default-groups=audio,cdrom,dip,floppy,video,plugdev,netdev,powerdev,scanner,bluetooth,sudo"
+# Serial console and journal forwarding are only for automated boot validation.
+if [ "$SERIAL_CONSOLE" = "1" ]; then
+    BOOT_APPEND="$BOOT_APPEND console=ttyS0,115200n8 systemd.show_status=1 systemd.journald.forward_to_console=1"
+fi
+
 lb config noauto \
     --mode debian \
     --distribution trixie \
@@ -109,7 +127,7 @@ lb config noauto \
     --binary-image iso-hybrid \
     --archive-areas main \
     --debian-installer none \
-    --bootappend-live "boot=live components console=ttyS0,115200n8 systemd.show_status=1 systemd.journald.forward_to_console=1" \
+    --bootappend-live "$BOOT_APPEND" \
     --iso-application "Qeltrion OS 0.1 Prototype" \
     --iso-publisher "Qeltrion OS Project" \
     --iso-volume QELTRION_0_1 \
@@ -133,14 +151,19 @@ else
 fi
 
 if [ "$DESKTOP_VALIDATION" = "1" ]; then
+    if [ ! -f "$DESKTOP_VALIDATION_LIST_SOURCE" ]; then
+        printf 'ERROR: Desktop validation package manifest is missing: %s\n' "$DESKTOP_VALIDATION_LIST_SOURCE" >&2
+        exit 1
+    fi
     for source in "$DESKTOP_VALIDATION_SOURCE" "$DESKTOP_VALIDATION_AUTOLOGIN_SOURCE" "$DESKTOP_VALIDATION_AUTOSTART_SOURCE"; do
         [ -f "$source" ] || { printf 'ERROR: Desktop validation fixture is missing: %s\n' "$source" >&2; exit 1; }
     done
+    install -D -m 0644 "$DESKTOP_VALIDATION_LIST_SOURCE" "$DESKTOP_VALIDATION_LIST_DEST"
     install -D -m 0755 "$DESKTOP_VALIDATION_SOURCE" "$DESKTOP_VALIDATION_DEST"
     install -D -m 0644 "$DESKTOP_VALIDATION_AUTOLOGIN_SOURCE" "$DESKTOP_VALIDATION_AUTOLOGIN_DEST"
     install -D -m 0644 "$DESKTOP_VALIDATION_AUTOSTART_SOURCE" "$DESKTOP_VALIDATION_AUTOSTART_DEST"
-    printf 'P: Enabled CI-only LightDM autologin and Xfce guest validation.\n'
+    printf 'P: Enabled CI-only desktop packages, LightDM autologin, and Xfce guest validation.\n'
 else
-    rm -f "$DESKTOP_VALIDATION_DEST" "$DESKTOP_VALIDATION_AUTOLOGIN_DEST" "$DESKTOP_VALIDATION_AUTOSTART_DEST"
+    rm -f "$DESKTOP_VALIDATION_LIST_DEST" "$DESKTOP_VALIDATION_DEST" "$DESKTOP_VALIDATION_AUTOLOGIN_DEST" "$DESKTOP_VALIDATION_AUTOSTART_DEST"
 fi
 printf 'P: Staged Qeltrion utilities and ISO serial-console boot evidence.\n'

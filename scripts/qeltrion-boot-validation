@@ -6,6 +6,7 @@ MODE=${1:-}
 ISO=${2:-}
 EVIDENCE_DIR=${3:-}
 TIMEOUT_SECONDS=${QELTRION_BOOT_TIMEOUT_SECONDS:-180}
+DESKTOP_AUTOSTART_GRACE_SECONDS=${QELTRION_DESKTOP_AUTOSTART_GRACE_SECONDS:-45}
 BOOT_MENU_DELAY_SECONDS=${QELTRION_BOOT_MENU_DELAY_SECONDS:-5}
 UEFI_BOOT_MENU_DELAY_SECONDS=${QELTRION_UEFI_BOOT_MENU_DELAY_SECONDS:-20}
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -13,7 +14,7 @@ QEMU_PID=
 MONITOR_SOCKET=
 
 usage() {
-    printf 'Usage: %s bios|uefi|desktop|desktop-uefi LIVE_ISO EVIDENCE_DIR\n' "$PROGRAM" >&2
+    printf 'Usage: %s bios|uefi|desktop|desktop-uefi|greeter|greeter-uefi LIVE_ISO EVIDENCE_DIR\n' "$PROGRAM" >&2
 }
 
 fail() {
@@ -38,11 +39,21 @@ cleanup() {
 trap cleanup EXIT HUP INT TERM
 
 [ "$#" -eq 3 ] || { usage; exit 2; }
-case "$MODE" in bios|uefi|desktop|desktop-uefi) ;; *) usage; exit 2 ;; esac
+case "$MODE" in bios|uefi|desktop|desktop-uefi|greeter|greeter-uefi) ;; *) usage; exit 2 ;; esac
 
 FIRMWARE_MODE=$MODE
 DESKTOP_MODE=0
+GREETER_MODE=0
+GREETER_GRACE_SECONDS=${QELTRION_GREETER_GRACE_SECONDS:-45}
 case "$MODE" in
+    greeter)
+        FIRMWARE_MODE=bios
+        GREETER_MODE=1
+        ;;
+    greeter-uefi)
+        FIRMWARE_MODE=uefi
+        GREETER_MODE=1
+        ;;
     desktop)
         FIRMWARE_MODE=bios
         DESKTOP_MODE=1
@@ -62,6 +73,10 @@ case "$TIMEOUT_SECONDS" in ''|*[!0-9]*) printf 'Invalid QELTRION_BOOT_TIMEOUT_SE
 [ "$TIMEOUT_SECONDS" -gt 0 ] || { printf 'Timeout must be greater than zero.\n' >&2; exit 2; }
 case "$BOOT_MENU_DELAY_SECONDS" in *[!0-9]*|'') printf 'Invalid QELTRION_BOOT_MENU_DELAY_SECONDS.\n' >&2; exit 2 ;; esac
 case "$UEFI_BOOT_MENU_DELAY_SECONDS" in *[!0-9]*|'') printf 'Invalid QELTRION_UEFI_BOOT_MENU_DELAY_SECONDS.\n' >&2; exit 2 ;; esac
+if [ "$DESKTOP_MODE" = "1" ]; then
+    case "$DESKTOP_AUTOSTART_GRACE_SECONDS" in *[!0-9]*|'') printf 'Invalid QELTRION_DESKTOP_AUTOSTART_GRACE_SECONDS.\n' >&2; exit 2 ;; esac
+    [ "$DESKTOP_AUTOSTART_GRACE_SECONDS" -gt 0 ] || { printf 'Desktop autostart grace period must be greater than zero.\n' >&2; exit 2; }
+fi
 
 mkdir -p "$EVIDENCE_DIR"
 : > "$EVIDENCE_DIR/serial.log"
@@ -70,7 +85,7 @@ mkdir -p "$EVIDENCE_DIR"
 for required in qemu-system-x86_64 grep tail sleep mktemp cp ps socat; do
     command -v "$required" >/dev/null 2>&1 || fail "Required command is missing: $required"
 done
-if [ "$DESKTOP_MODE" = "1" ]; then
+if [ "$DESKTOP_MODE" = "1" ] || [ "$GREETER_MODE" = "1" ]; then
     command -v python3 >/dev/null 2>&1 || fail "Required desktop screenshot validator is missing: python3"
 fi
 
@@ -163,10 +178,35 @@ capture_screenshot() {
 }
 
 elapsed=0
+DESKTOP_AUTOSTART_ELAPSED=0
 GREETER_CAPTURE_ATTEMPTED=0
 GREETER_CAPTURE_STATUS=NOT_CAPTURED
+GREETER_ELAPSED=0
 while [ "$elapsed" -lt "$TIMEOUT_SECONDS" ]; do
-    if [ "$DESKTOP_MODE" = "1" ]; then
+    if [ "$GREETER_MODE" = "1" ]; then
+        if grep -Fq 'pam_unix(lightdm-autologin:session): session opened' "$EVIDENCE_DIR/serial.log"; then
+            capture_screenshot greeter-autologin-failure || true
+            fail "LightDM logged the live user in without asking for a password."
+        fi
+        # Autologin follows the greeter by some seconds, so keep watching before passing.
+        if grep -Fq 'pam_unix(lightdm-greeter:session): session opened' "$EVIDENCE_DIR/serial.log"; then
+            GREETER_ELAPSED=$((GREETER_ELAPSED + 1))
+            if [ "$GREETER_ELAPSED" -ge "$GREETER_GRACE_SECONDS" ]; then
+                capture_screenshot login-screen || fail "Could not capture a valid login-screen QEMU screenshot."
+                printf 'status=PASS\nmode=%s\nproof=LightDM greeter opened and no autologin session followed\n' "$MODE" > "$EVIDENCE_DIR/result.txt"
+                printf 'PASS: QEMU %s boot stayed at the LightDM login screen.\n' "$BOOT_FIRMWARE"
+                exit 0
+            fi
+        fi
+    elif [ "$DESKTOP_MODE" = "1" ]; then
+        if grep -Fq 'pam_unix(lightdm-autologin:session): session opened' "$EVIDENCE_DIR/serial.log" \
+            && ! grep -Fq 'QELTRION_DESKTOP_VALIDATION_START' "$EVIDENCE_DIR/serial.log"; then
+            DESKTOP_AUTOSTART_ELAPSED=$((DESKTOP_AUTOSTART_ELAPSED + 1))
+            if [ "$DESKTOP_AUTOSTART_ELAPSED" -ge "$DESKTOP_AUTOSTART_GRACE_SECONDS" ]; then
+                capture_screenshot desktop-autostart-failure || true
+                fail "LightDM opened the live-user session, but the Xfce validation autostart did not emit its start marker within $DESKTOP_AUTOSTART_GRACE_SECONDS second(s)."
+            fi
+        fi
         if [ "$GREETER_CAPTURE_ATTEMPTED" -eq 0 ] && grep -Eiq 'Started Light Display Manager|Started lightdm\.service' "$EVIDENCE_DIR/serial.log"; then
             # The greeter frame is diagnostic only; failure must not mask a working Xfce session.
             GREETER_CAPTURE_ATTEMPTED=1
@@ -223,13 +263,13 @@ REPORT
     sleep 1
     elapsed=$((elapsed + 1))
 done
-if [ "$DESKTOP_MODE" != "1" ]; then
-    if [ -e "$MONITOR_SOCKET" ] && command -v socat >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
-        if capture_screenshot firmware-timeout-screen; then
-            printf 'Firmware timeout screenshot captured for diagnosis.\n'
-        fi
-    else
-        printf 'Firmware timeout screenshot unavailable; monitor socket or capture tools are missing.\n' >> "$EVIDENCE_DIR/screenshot-validation.log"
+if [ "$DESKTOP_MODE" = "1" ]; then
+    capture_screenshot desktop-timeout-screen || true
+elif [ -e "$MONITOR_SOCKET" ] && command -v socat >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+    if capture_screenshot firmware-timeout-screen; then
+        printf 'Firmware timeout screenshot captured for diagnosis.\n'
     fi
+else
+    printf 'Firmware timeout screenshot unavailable; monitor socket or capture tools are missing.\n' >> "$EVIDENCE_DIR/screenshot-validation.log"
 fi
 fail "QEMU $MODE boot did not reach the required guest readiness marker within $TIMEOUT_SECONDS second(s)."
