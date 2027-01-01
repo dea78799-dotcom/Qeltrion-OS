@@ -290,7 +290,7 @@ class BootValidationContractTests(unittest.TestCase):
         self.assertIn("desktop-uefi", workflow)
 
 
-    def _run_desktop_session_with_service_stub(self, failed_action=None, passwordless_sudo=False):
+    def _run_desktop_session_with_service_stub(self, failed_action=None, passwordless_sudo=False, network_down=False):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         root = pathlib.Path(temporary.name)
@@ -309,6 +309,10 @@ exit 0
         for name, body in (
             ("id", "echo 'user sudo'"),
             ("sudo", "exit 0" if passwordless_sudo else "exit 1"),
+            ("systemctl", "exit 3" if network_down else "exit 0"),
+            ("firefox-esr", "exit 0"),
+            ("gsettings", "echo \"['xkb:us::eng', 'Unikey']\""),
+            ("wpctl", "exit 0"),
         ):
             stub = fake_bin / name
             stub.write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
@@ -349,6 +353,7 @@ printf 'terminal-ok\n' > /tmp/qeltrion-terminal-launch.ok
         env.update({
             "PATH": f"{fake_bin}:/usr/bin:/bin",
             "DISPLAY": ":99",
+            "LANG": "vi_VN.UTF-8",
             "QELTRION_DESKTOP_SESSION_TIMEOUT_SECONDS": "1",
             "QELTRION_TEST_LOG": str(log),
             "QELTRION_TEST_SERVICES_LOG": str(service_log),
@@ -384,6 +389,13 @@ printf 'terminal-ok\n' > /tmp/qeltrion-terminal-launch.ok
         self.assertEqual(service_calls, ["status", "list"])
         self.assertIn("QELTRION_DESKTOP_VALIDATION_FAIL", log)
         self.assertNotIn("QELTRION_DESKTOP_SERVICES_PASS", log)
+
+    def test_desktop_session_fails_when_network_manager_is_down(self):
+        result, log, service_calls = self._run_desktop_session_with_service_stub(network_down=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(service_calls, [])
+        self.assertIn("NetworkManager is not running", log)
+        self.assertNotIn("QELTRION_DESKTOP_DAILY_USE_PASS", log)
 
     def test_live_config_has_serial_console_and_ci_only_autologin(self):
         source = LIVE_CONFIG.read_text()

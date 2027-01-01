@@ -83,6 +83,10 @@ A successful `SUMMARY: PASS` means the available collectors completed without wa
 - `sudo` asks for that password. The console still logs in automatically; the Desktop variant shows the LightDM greeter.
 - Serial console and journal forwarding are off by default. Set `QELTRION_BOOT_VALIDATION_SERIAL_CONSOLE=1` before `auto/config` when running `qeltrion-boot-validation`; the hosted builder does this, so its ISO artifact includes those options.
 
+## Desktop daily-use packages
+
+The Desktop variant adds NetworkManager, Firefox ESR, PipeWire audio, Vietnamese locale and fonts, the IBus Unikey input method, and hardware firmware from Debian's `non-free-firmware` area (closed-source). It boots in Vietnamese (`vi_VN.UTF-8`) with a US keyboard layout; `Super+Space` switches to Unikey. The console variant uses `main` only. Wi-Fi and sound hardware cannot be exercised in QEMU and need a physical machine.
+
 ## Automated checks
 
 The workflow at `.github/workflows/ci.yml` runs automatically for pull requests and pushes to the main branch; it can also be started manually with `workflow_dispatch`. It runs the unit tests on Python 3.11, 3.12, and 3.13, and validates all project shell scripts and the Live-build configuration with `dash -n`.

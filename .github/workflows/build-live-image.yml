@@ -27,7 +27,7 @@ on:
       - "scripts/qeltrion-verify-screenshot"
       - "scripts/qeltrion-desktop-validation"
       - "build/desktop-validation/**"
-      - "build/variants/desktop/package-list.txt"
+      - "build/variants/desktop/**"
   workflow_dispatch:
     inputs:
       variant:
@@ -170,7 +170,7 @@ jobs:
               if test "$QELTRION_DESKTOP_VARIANT" = "1"; then
                 echo "P: Verifying optional graphical desktop packages in SquashFS."
                 unsquashfs -cat "$SQUASHFS" var/lib/dpkg/status > /artifacts/DPKG-STATUS.txt
-                for package in xfce4 xserver-xorg lightdm lightdm-gtk-greeter; do
+                for package in xfce4 xserver-xorg lightdm lightdm-gtk-greeter network-manager firefox-esr pipewire-audio ibus-unikey firmware-iwlwifi firmware-sof-signed; do
                   if ! awk -v wanted="$package" "\$1 == \"Package:\" { package_name = \$2 } \$1 == \"Status:\" && package_name == wanted && \$4 == \"installed\" { found = 1 } END { exit !found }" /artifacts/DPKG-STATUS.txt; then
                     printf "ERROR: Graphical desktop package is not installed: %s\n" "$package" >&2
                     exit 1

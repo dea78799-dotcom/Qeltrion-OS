@@ -58,6 +58,19 @@ qeltrion-services list >/dev/null 2>&1 || fail "system service inventory could n
 qeltrion-services failed >/dev/null 2>&1 || fail "failed service inventory could not be read"
 report "QELTRION_DESKTOP_SERVICES_PASS"
 
+systemctl is-active --quiet NetworkManager || fail "NetworkManager is not running"
+command -v firefox-esr >/dev/null 2>&1 || fail "Firefox is not installed"
+case "${LANG:-}" in vi_VN*) ;; *) fail "session language is not Vietnamese: ${LANG:-unset}" ;; esac
+gsettings get org.freedesktop.ibus.general preload-engines 2>/dev/null | grep -q Unikey || fail "Unikey is not a preloaded input method"
+elapsed=0
+while [ "$elapsed" -lt 30 ] && ! { pgrep -x ibus-daemon >/dev/null 2>&1 && wpctl status >/dev/null 2>&1; }; do
+    sleep 1
+    elapsed=$((elapsed + 1))
+done
+pgrep -x ibus-daemon >/dev/null 2>&1 || fail "the IBus input method daemon is not running"
+wpctl status >/dev/null 2>&1 || fail "the PipeWire audio service is not responding"
+report "QELTRION_DESKTOP_DAILY_USE_PASS"
+
 rm -f "$TERMINAL_PROOF"
 xterm -title "Qeltrion Desktop Validation" -e sh -c 'printf "terminal-ok\n" > /tmp/qeltrion-terminal-launch.ok; sleep 20' >/dev/null 2>&1 &
 terminal_pid=$!
