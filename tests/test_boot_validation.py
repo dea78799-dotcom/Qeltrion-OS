@@ -176,6 +176,73 @@ class BootValidationContractTests(unittest.TestCase):
             result = subprocess.run([sys.executable, str(SCREENSHOT), str(image)], capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("uniform", result.stderr)
+    def _run_greeter(self, serial_lines):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = pathlib.Path(temporary.name)
+        fake_bin = root / "bin"
+        fake_bin.mkdir()
+        frame = root / "frame.ppm"
+        pixels = bytes(component for index in range(320 * 200) for component in (index % 251, (index * 7) % 253, (index * 13) % 255))
+        frame.write_bytes(b"P6\n320 200\n255\n" + pixels)
+        serial_text = root / "serial.txt"
+        serial_text.write_text("".join(line + "\n" for line in serial_lines), encoding="utf-8")
+        scripts = {
+            "qemu-system-x86_64": (
+                "while [ \"$#\" -gt 0 ]; do\n"
+                "  case \"$1\" in\n"
+                "    -serial) serial=${2#file:}; shift 2 ;;\n"
+                "    -monitor) monitor=${2#unix:}; : > \"${monitor%%,*}\"; shift 2 ;;\n"
+                "    *) shift ;;\n"
+                "  esac\n"
+                "done\n"
+                f"cat '{serial_text}' > \"$serial\"\n"
+                "exec /usr/bin/sleep 30\n"
+            ),
+            "socat": (
+                "read -r command argument\n"
+                f"if [ \"$command\" = screendump ]; then cp '{frame}' \"$argument\"; fi\n"
+            ),
+            "sleep": "exit 0\n",
+        }
+        for name, body in scripts.items():
+            path = fake_bin / name
+            path.write_text("#!/bin/sh\n" + body, encoding="utf-8")
+            path.chmod(0o755)
+        iso = root / "live.iso"
+        iso.write_bytes(b"fake ISO fixture")
+        evidence = root / "evidence"
+        env = os.environ.copy()
+        env.update({
+            "PATH": f"{fake_bin}:/usr/bin:/bin",
+            "QELTRION_BOOT_TIMEOUT_SECONDS": "200",
+            "QELTRION_GREETER_GRACE_SECONDS": "3",
+        })
+        result = subprocess.run(
+            ["sh", str(RUNNER), "greeter", str(iso), str(evidence)],
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=60,
+        )
+        return result, evidence
+
+    def test_greeter_mode_passes_when_login_screen_stays(self):
+        result, evidence = self._run_greeter(
+            ["pam_unix(lightdm-greeter:session): session opened for user lightdm"]
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("status=PASS", (evidence / "result.txt").read_text())
+        self.assertTrue((evidence / "login-screen.ppm").is_file())
+
+    def test_greeter_mode_fails_on_autologin(self):
+        result, evidence = self._run_greeter([
+            "pam_unix(lightdm-greeter:session): session opened for user lightdm",
+            "pam_unix(lightdm-autologin:session): session opened for user user",
+        ])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("without asking", (evidence / "result.txt").read_text())
+
     def test_guest_desktop_check_covers_xorg_xfce_panel_and_terminal(self):
         source = DESKTOP.read_text()
         for token in ("xdpyinfo", "xfce4-session", "xfce4-panel", "lightdm", "xterm", "QELTRION_DESKTOP_VALIDATION_PASS"):

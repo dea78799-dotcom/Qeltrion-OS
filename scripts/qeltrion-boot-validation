@@ -14,7 +14,7 @@ QEMU_PID=
 MONITOR_SOCKET=
 
 usage() {
-    printf 'Usage: %s bios|uefi|desktop|desktop-uefi LIVE_ISO EVIDENCE_DIR\n' "$PROGRAM" >&2
+    printf 'Usage: %s bios|uefi|desktop|desktop-uefi|greeter|greeter-uefi LIVE_ISO EVIDENCE_DIR\n' "$PROGRAM" >&2
 }
 
 fail() {
@@ -39,11 +39,21 @@ cleanup() {
 trap cleanup EXIT HUP INT TERM
 
 [ "$#" -eq 3 ] || { usage; exit 2; }
-case "$MODE" in bios|uefi|desktop|desktop-uefi) ;; *) usage; exit 2 ;; esac
+case "$MODE" in bios|uefi|desktop|desktop-uefi|greeter|greeter-uefi) ;; *) usage; exit 2 ;; esac
 
 FIRMWARE_MODE=$MODE
 DESKTOP_MODE=0
+GREETER_MODE=0
+GREETER_GRACE_SECONDS=${QELTRION_GREETER_GRACE_SECONDS:-45}
 case "$MODE" in
+    greeter)
+        FIRMWARE_MODE=bios
+        GREETER_MODE=1
+        ;;
+    greeter-uefi)
+        FIRMWARE_MODE=uefi
+        GREETER_MODE=1
+        ;;
     desktop)
         FIRMWARE_MODE=bios
         DESKTOP_MODE=1
@@ -75,7 +85,7 @@ mkdir -p "$EVIDENCE_DIR"
 for required in qemu-system-x86_64 grep tail sleep mktemp cp ps socat; do
     command -v "$required" >/dev/null 2>&1 || fail "Required command is missing: $required"
 done
-if [ "$DESKTOP_MODE" = "1" ]; then
+if [ "$DESKTOP_MODE" = "1" ] || [ "$GREETER_MODE" = "1" ]; then
     command -v python3 >/dev/null 2>&1 || fail "Required desktop screenshot validator is missing: python3"
 fi
 
@@ -171,8 +181,24 @@ elapsed=0
 DESKTOP_AUTOSTART_ELAPSED=0
 GREETER_CAPTURE_ATTEMPTED=0
 GREETER_CAPTURE_STATUS=NOT_CAPTURED
+GREETER_ELAPSED=0
 while [ "$elapsed" -lt "$TIMEOUT_SECONDS" ]; do
-    if [ "$DESKTOP_MODE" = "1" ]; then
+    if [ "$GREETER_MODE" = "1" ]; then
+        if grep -Fq 'pam_unix(lightdm-autologin:session): session opened' "$EVIDENCE_DIR/serial.log"; then
+            capture_screenshot greeter-autologin-failure || true
+            fail "LightDM logged the live user in without asking for a password."
+        fi
+        # Autologin follows the greeter by some seconds, so keep watching before passing.
+        if grep -Fq 'pam_unix(lightdm-greeter:session): session opened' "$EVIDENCE_DIR/serial.log"; then
+            GREETER_ELAPSED=$((GREETER_ELAPSED + 1))
+            if [ "$GREETER_ELAPSED" -ge "$GREETER_GRACE_SECONDS" ]; then
+                capture_screenshot login-screen || fail "Could not capture a valid login-screen QEMU screenshot."
+                printf 'status=PASS\nmode=%s\nproof=LightDM greeter opened and no autologin session followed\n' "$MODE" > "$EVIDENCE_DIR/result.txt"
+                printf 'PASS: QEMU %s boot stayed at the LightDM login screen.\n' "$BOOT_FIRMWARE"
+                exit 0
+            fi
+        fi
+    elif [ "$DESKTOP_MODE" = "1" ]; then
         if grep -Fq 'pam_unix(lightdm-autologin:session): session opened' "$EVIDENCE_DIR/serial.log" \
             && ! grep -Fq 'QELTRION_DESKTOP_VALIDATION_START' "$EVIDENCE_DIR/serial.log"; then
             DESKTOP_AUTOSTART_ELAPSED=$((DESKTOP_AUTOSTART_ELAPSED + 1))
