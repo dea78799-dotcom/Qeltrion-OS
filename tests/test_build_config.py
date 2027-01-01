@@ -57,6 +57,20 @@ class LiveBuildConfigTests(unittest.TestCase):
         self.assertIn("console=ttyS0,115200n8", arguments)
         self.assertIn("live-config.nocomponents=sudo,policykit", arguments)
 
+    def test_desktop_image_is_vietnamese_with_firmware_and_unikey(self):
+        self.env["QELTRION_DESKTOP_VARIANT"] = "1"
+        arguments = self._boot_append()
+        self.assertIn("--archive-areas main non-free-firmware", arguments)
+        self.assertIn("live-config.locales=vi_VN.UTF-8,en_US.UTF-8", arguments)
+        config = self.repo / "build/live/config"
+        self.assertTrue((config / "includes.chroot/usr/share/glib-2.0/schemas/90_qeltrion-ibus.gschema.override").is_file())
+        self.assertTrue((config / "hooks/live/0200-qeltrion-desktop-schemas.hook.chroot").stat().st_mode & 0o111)
+
+    def test_console_image_keeps_main_archive_only(self):
+        arguments = self._boot_append()
+        self.assertNotIn("non-free", arguments)
+        self.assertNotIn("live-config.locales", arguments)
+
     def test_console_build_removes_stale_desktop_package_manifest(self):
         staged = (
             self.repo

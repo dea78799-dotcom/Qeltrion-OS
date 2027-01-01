@@ -47,6 +47,19 @@ if sudo -n true >/dev/null 2>&1; then
 fi
 report "QELTRION_DESKTOP_PRIVILEGE_PASS"
 
+systemctl is-active --quiet NetworkManager || fail "NetworkManager is not running"
+command -v firefox-esr >/dev/null 2>&1 || fail "Firefox is not installed"
+case "${LANG:-}" in vi_VN*) ;; *) fail "session language is not Vietnamese: ${LANG:-unset}" ;; esac
+gsettings get org.freedesktop.ibus.general preload-engines 2>/dev/null | grep -q Unikey || fail "Unikey is not a preloaded input method"
+elapsed=0
+while [ "$elapsed" -lt 30 ] && ! { pgrep -x ibus-daemon >/dev/null 2>&1 && wpctl status >/dev/null 2>&1; }; do
+    sleep 1
+    elapsed=$((elapsed + 1))
+done
+pgrep -x ibus-daemon >/dev/null 2>&1 || fail "the IBus input method daemon is not running"
+wpctl status >/dev/null 2>&1 || fail "the PipeWire audio service is not responding"
+report "QELTRION_DESKTOP_DAILY_USE_PASS"
+
 if ! command -v qeltrion-services >/dev/null 2>&1; then
     fail "qeltrion-services is not installed"
 fi

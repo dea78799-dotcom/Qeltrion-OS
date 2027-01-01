@@ -5,3 +5,31 @@ lightdm-gtk-greeter
 thunar
 xfce4
 xserver-xorg
+
+# Network, web and audio.
+network-manager
+network-manager-gnome
+firefox-esr
+firefox-esr-l10n-vi
+pipewire-audio
+pavucontrol
+xfce4-pulseaudio-plugin
+xfce4-notifyd
+
+# Vietnamese locale, fonts and Unikey input.
+locales
+fonts-noto-core
+im-config
+ibus
+ibus-unikey
+libglib2.0-bin
+
+# Hardware firmware (non-free-firmware).
+firmware-linux-free
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-brcm80211
+firmware-mediatek
+firmware-misc-nonfree
+firmware-sof-signed
